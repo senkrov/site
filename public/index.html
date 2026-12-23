@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#060606" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="nev senkrov — trade frontier." />
+    <meta property="og:title" content="nev senkrov" />
+    <meta property="og:description" content="trade frontier — tf.senkrov.com." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://senkrov.com/" />
+    <title>nev senkrov</title>
+    <link rel="canonical" href="https://senkrov.com/" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <canvas id="bots" aria-hidden="true"></canvas>
+
+    <h1 class="name"><a href="/" id="brand">nev senkrov</a></h1>
+
+    <nav class="tabs" id="page-tabs" aria-label="page" hidden>
+      <button type="button" class="tab on" data-page="projects" aria-pressed="true">projects</button>
+      <button type="button" class="tab" data-page="tv" aria-pressed="false">tv</button>
+    </nav>
+
+    <nav class="index" id="project-index" aria-label="projects">
+      <a href="https://tf.senkrov.com" data-project="trade-frontier"><span class="t">trade frontier</span><span class="m">tf.senkrov.com</span></a>
+    </nav>
+
+    <section class="tv-stage" id="tv-stage" aria-label="looney tunes theater monitor" hidden>
+      <div class="tv-screen" id="tv-screen">
+        <video id="tv-video" playsinline preload="metadata" hidden></video>
+
+        <div class="tv-placeholder" id="tv-placeholder">
+          <svg class="tv-rings" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <circle cx="320" cy="180" r="276" />
+            <circle cx="320" cy="180" r="222" />
+            <circle cx="320" cy="180" r="170" />
+            <circle cx="320" cy="180" r="120" />
+            <circle cx="320" cy="180" r="74" />
+            <circle cx="320" cy="180" r="32" />
+          </svg>
+
+          <div class="ph-top">
+            <span class="ph-kicker" id="ph-kicker">ep 01 / 24 · merrie melodies · 1957</span>
+            <span class="ph-badge" id="ph-status">standby · awaiting mp4</span>
+          </div>
+
+          <div class="ph-center">
+            <h2 class="ph-title" id="ph-title">What's Opera, Doc?</h2>
+            <p class="ph-cast" id="ph-cast">bugs bunny · elmer fudd — dir. chuck jones · 6:52</p>
+            <p class="ph-notes" id="ph-notes">Wagnerian Ring Cycle parody ("Kill the Wabbit!") with Maurice Noble layouts.</p>
+          </div>
+
+          <div class="ph-foot">
+            <code class="ph-path" id="ph-path">/media/looney-tunes/whats-opera-doc.mp4</code>
+            <button type="button" class="ph-retry" id="ph-retry">retry file</button>
+          </div>
+        </div>
+
+        <div class="tv-resume" id="tv-resume" hidden>
+          <span id="tv-resume-label">resumed 00:00</span>
+          <button type="button" class="tv-resume-btn" id="tv-restart">restart</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="tv-deck" id="tv-deck" aria-label="looney tunes nanobot broadcast console" hidden>
+      <div class="tv-tower-tag" id="tv-tower-l" aria-hidden="true">
+        <span>pk</span>
+        <span>l · luma</span>
+      </div>
+      <div class="tv-tower-tag" id="tv-tower-r" aria-hidden="true">
+        <span>r · luma</span>
+        <span>pk</span>
+      </div>
+      <div class="tv-scrub-hit" id="tv-scrub-hit" role="slider" tabindex="0" aria-label="episode timeline scrubber" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
+      <div class="tv-matrix" id="tv-matrix" role="group" aria-label="24 looney tunes episode channels"></div>
+      <div class="tv-vernier" id="tv-vernier" aria-hidden="true">
+        <span id="tv-v-left">ep 01 · 1957</span>
+        <span class="tv-v-live" id="tv-freq-live">ep 01 · what's opera, doc? · bugs bunny, elmer fudd</span>
+        <span id="tv-v-right">6:52 · 24 eps</span>
+      </div>
+      <div class="tv-bar" id="tv-bar">
+        <div class="tv-transport">
+          <button type="button" class="tv-btn" id="tv-prev" aria-label="previous episode">prev</button>
+          <button type="button" class="tv-btn tv-readout" id="tv-chan" aria-label="open episode picker">ep 01 / 24 · 00:00 / 06:52</button>
+          <button type="button" class="tv-btn" id="tv-next" aria-label="next episode">next</button>
+        </div>
+        <div class="tv-modes">
+          <button type="button" class="tv-btn" id="tv-picker-btn" aria-expanded="false">episodes (/)</button>
+          <button type="button" class="tv-btn live" id="tv-autonext" aria-pressed="true">auto next</button>
+          <button type="button" class="tv-btn" id="tv-rand" aria-label="random episode">random</button>
+          <button type="button" class="tv-btn live" id="tv-mute" aria-pressed="true">sound on</button>
+          <button type="button" class="tv-btn" id="tv-full" aria-label="fullscreen">full</button>
+        </div>
+      </div>
+    </section>
+
+    <aside class="tv-drawer" id="tv-drawer" aria-label="looney tunes episode picker" hidden>
+      <div class="drawer-card">
+        <div class="drawer-head">
+          <span class="drawer-title">looney tunes · episode index</span>
+          <div class="drawer-head-right">
+            <span class="drawer-count" id="drawer-count">24 episodes</span>
+            <button type="button" class="tv-btn" id="drawer-close" aria-label="close episode picker">esc · close</button>
+          </div>
+        </div>
+
+        <div class="drawer-search-row">
+          <input
+            type="search"
+            id="drawer-search"
+            class="drawer-search"
+            placeholder="filter by title, character, director, year..."
+            autocomplete="off"
+            spellcheck="false"
+          />
+          <button type="button" class="tv-btn" id="drawer-reset" hidden>reset</button>
+        </div>
+
+        <div class="drawer-tags" id="drawer-tags" role="toolbar" aria-label="character filters"></div>
+
+        <div class="drawer-list" id="drawer-list" role="listbox" tabindex="0" aria-label="episodes"></div>
+      </div>
+    </aside>
+
+    <script type="module" src="/js/app.js"></script>
+  </body>
+</html>
