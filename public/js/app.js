@@ -8,8 +8,8 @@ import { CHARACTER_TAGS, EPISODES } from './episodes.js';
 // Declarative homepage project showcase.
 // Uncomment any inactive line below to re-enable its link and live 3D nanobot diorama:
 export const PROJECTS = [
-  { id: 'sand-is-cool', title: 'sand-is-cool', host: 'sand-is-cool.senkrov.com', url: 'https://sand-is-cool.senkrov.com', scene: 'sand', active: true },
-  { id: 'pinball-wizard', title: 'pinball wizard', host: 'pw.senkrov.com', url: 'https://pw.senkrov.com', scene: 'pinball', active: true },
+  { id: 'sand', title: 'sand is cool', host: 'sand.senkrov.com', url: 'https://sand.senkrov.com', scene: 'sand', active: true },
+  { id: 'arcade', title: 'arcade', host: 'arcade.senkrov.com', url: 'https://arcade.senkrov.com', scene: 'arcade', active: true },
   { id: 'trade-frontier', title: 'trade frontier', host: 'tf.senkrov.com', url: 'https://tf.senkrov.com', scene: 'town', active: true },
   // { id: 'sphaera', title: 'sphaera', host: 'sphaera.senkrov.com', url: 'https://sphaera.senkrov.com', scene: 'globe', active: true },
   // { id: 'realm-of-carbon', title: 'realm of carbon', host: 'roc.senkrov.com', url: 'https://roc.senkrov.com', scene: 'realm', active: true },
@@ -625,7 +625,6 @@ function layout() {
     gVy = new Float32Array(gc);
   }
   sand.geoReady = false;
-  pin.cache = null;
   traceCache.clear();
 }
 
@@ -1949,7 +1948,7 @@ const IDLE_FORMS = [
 ];
 
 // ---------------------------------------------------------------------------
-// 6. PROJECT 1 · sand-is-cool (sand-is-cool.senkrov.com)
+// 6. PROJECT 1 · sand is cool (sand.senkrov.com)
 // UI-free futuristic/steampunk kinetic sand automaton: flared rotary-gear hopper,
 // Warren-trussed cascade chutes, clockwork diverter vane, toothed chromatic prism beams
 // that transmute falling grains copper-orange, beveled crucibles, & pneumatic riser pipe
@@ -2568,342 +2567,506 @@ function sandSlots(t) {
 }
 
 // ---------------------------------------------------------------------------
-// 7. PROJECT 2 · pinball wizard (pw.senkrov.com)
-// UI-free 3D perspective futuristic/steampunk pinball table: beveled cabinet w/ corner
-// rivets, actuating side flipper buttons & external T-plunger, 4 top rollover lanes,
-// 3 escapement gear-turbine pop bumpers, Space-Cadet gyroscopic astrolabe warp ring,
-// ribbed wormhole chute, trussed overpass ramp, linkage flippers, & snappy live pinball
+// 7. PROJECT 2 · arcade (arcade.senkrov.com)
+// Freestanding 3D three-quarter upright retro arcade cabinet: sculpted T-molding side
+// wings, illuminated vector marquee hood, louvered speaker soffit, recessed 22°-tilted
+// convex 4:3 CRT playing a live vector starfighter & invader wave, live-actuating 3D
+// ball-top joystick + 6 pushbuttons, and glowing dual coin-door slots
 // ---------------------------------------------------------------------------
-const BUMP = [[0.02, -0.43, 0.082], [0.205, -0.30, 0.078], [-0.015, -0.21, 0.075]];
-const pin = {
-  cache: null,
-  ball: { x: 0.11, y: -0.56, vx: -0.72, vy: 0.30 },
-  flipL: 0,
-  flipR: 0,
-  pop: [0, 0, 0],
-  plunge: 0,
-  hitPulse: 0,
+const ARC_INV_COLS = 4;
+const ARC_INV_ROWS = 3;
+const ARC_INV_N = ARC_INV_COLS * ARC_INV_ROWS;
+const ARC_BOLT_N = 3;
+
+const arcade = {
+  shipX: 0,
+  shipVx: 0,
+  targetX: 0.24,
+  joyX: 0,
+  joyY: 0,
+  btnFire: 0,
+  btnAux: 0,
+  fireCd: 0.12,
+  waveT: 0,
+  nextBolt: 0,
+  bolts: Array.from({ length: ARC_BOLT_N }, () => ({ active: false, u: 0, v: -0.70 })),
+  invHit: new Float32Array(ARC_INV_N),
 };
 
-// Precomputed unit-space pinball cabinet segments (reused every frame via scalar projection)
-let _pinX = 0, _pinY = 0;
-function pinProjScalar(u, v, S, cr, sr, cx, cy) {
-  const x0 = u * (1 + (v + 0.12) * 0.135);
-  _pinX = cx + (x0 * cr - v * sr * 0.35) * S;
-  _pinY = cy + (x0 * sr * 0.35 + v * cr) * S;
+// Map normalized CRT coordinates (u in [-1, 1], v in [-1, 1]) onto the recessed 22°-tilted convex CRT glass
+let _crtX = 0, _crtY = 0, _crtZ = 0;
+function evalArcadeCRT(u, v) {
+  const bulge = 0.024 * Math.max(0, 1 - (u * u * 0.85 + v * v * 0.75));
+  const tV = (v + 1) * 0.5;
+  _crtX = u * 0.335;
+  _crtY = 0.095 + tV * 0.455;
+  _crtZ = 0.165 - tV * 0.165 + bulge;
 }
 
-const PIN_BASE_UV = (() => {
-  const uv = [];
-  const L = (u0, v0, u1, v1, al = 0.82, c = 0) => uv.push([u0, v0, u1, v1, al, c]);
-  const arc = (cu, cv, ru, rv, a0, a1, steps, al = 0.82, c = 0) => {
-    for (let i = 0; i < steps; i++) {
-      const t0 = lerp(a0, a1, i / steps), t1 = lerp(a0, a1, (i + 1) / steps);
-      L(cu + Math.cos(t0) * ru, cv + Math.sin(t0) * rv, cu + Math.cos(t1) * ru, cv + Math.sin(t1) * rv, al, c);
-    }
+// Map control-panel deck coordinates (u in [-1, 1] across width, d in [0, 1] front-to-back) + normal lift h
+let _cpX = 0, _cpY = 0, _cpZ = 0;
+function evalArcadeDeck(u, d, h = 0) {
+  // Deck slopes from front lip (y=-0.03, z=0.49) back to monitor sill (y=0.055, z=0.19)
+  // Unit normal to deck is approx (0, 0.96, 0.27)
+  _cpX = u * 0.39;
+  _cpY = -0.03 + d * 0.085 + h * 0.962;
+  _cpZ = 0.49 - d * 0.30 + h * 0.272;
+}
+
+// Precomputed 3D upright arcade cabinet wireframe segments: [x0, y0, z0, x1, y1, z1, alpha, accent]
+const ARCADE_CAB_3D = (() => {
+  const segs = [];
+  const L = (x0, y0, z0, x1, y1, z1, al = 0.86, c = 0) => {
+    segs.push([x0, y0, z0, x1, y1, z1, al, c]);
   };
-  L(-0.57, -0.87, 0.57, -0.87, 0.72); L(-0.57, -0.87, -0.57, 0.85, 0.90);
-  L(0.57, -0.87, 0.57, 0.85, 0.90);   L(-0.57, 0.85, 0.57, 0.85, 0.94);
-  L(-0.57, 0.85, -0.555, 0.915, 0.68); L(0.57, 0.85, 0.555, 0.915, 0.68);
-  L(-0.555, 0.915, 0.555, 0.915, 0.76);
-  L(-0.528, -0.835, -0.528, 0.815, 0.48); L(0.528, -0.835, 0.528, 0.815, 0.48);
-  L(-0.528, -0.835, 0.528, -0.835, 0.40); L(-0.57, 0.815, 0.57, 0.815, 0.52);
-  for (const [ru, rv] of [[-0.548, -0.852], [0.548, -0.852], [-0.548, 0.832], [0.548, 0.832]]) {
-    arc(ru, rv, 0.013, 0.013, 0, TAU, 6, 0.78, 0);
-  }
-  L(-0.496, 0.58, -0.496, -0.44, 0.90);
-  arc(0.0, -0.44, 0.496, 0.38, Math.PI, TAU, 40, 0.92, 0);
-  L(0.496, -0.44, 0.496, 0.79, 0.90);
-  L(0.418, -0.36, 0.418, 0.79, 0.78);
-  L(0.418, 0.79, 0.496, 0.79, 0.78);
-  for (let k = 0; k < 12; k++) {
-    const vy = -0.31 + k * 0.082;
-    L(0.424, vy, 0.490, vy, k % 3 === 0 ? 0.52 : 0.26);
-  }
-  for (const lu of [-0.175, -0.085, 0.005, 0.095]) {
-    L(lu, -0.715, lu, -0.575, 0.86);
-    L(lu - 0.010, -0.705, lu + 0.010, -0.705, 0.58);
-  }
-  for (const du of [-0.130, -0.040, 0.050]) arc(du, -0.645, 0.014, 0.014, 0, TAU, 6, 0.92, 1);
-  const lRampL = [], lRampR = [];
-  for (let i = 0; i <= 18; i++) {
-    const f = i / 18;
-    let cu, cv, hw;
-    if (f < 0.52) {
-      const a = lerp(0.22, -Math.PI * 0.96, f / 0.52);
-      cu = -0.27 + Math.cos(a) * 0.135; cv = -0.14 + Math.sin(a) * 0.135; hw = 0.042;
-    } else {
-      const g = (f - 0.52) / 0.48;
-      cu = lerp(-0.402, -0.348, g); cv = lerp(-0.12, 0.24, g); hw = lerp(0.052, 0.034, g);
+
+  const hw = 0.44;
+  // Classic 11-vertex upright arcade side-wing silhouette (protruding cheeks framing recessed CRT)
+  const prof = [
+    [-0.90, -0.34], // 0: bottom rear heel
+    [-0.90,  0.32], // 1: bottom front toe
+    [-0.21,  0.32], // 2: front coin-door top / under-deck recess
+    [-0.13,  0.50], // 3: control panel lower chin
+    [-0.03,  0.50], // 4: control panel T-molding nose
+    [ 0.06,  0.29], // 5: side-cheek lower monitor guard
+    [ 0.56,  0.17], // 6: side-cheek upper monitor guard
+    [ 0.63,  0.36], // 7: under-marquee speaker lip
+    [ 0.84,  0.42], // 8: upper marquee brow
+    [ 0.92,  0.12], // 9: top crown front
+    [ 0.92, -0.34], // 10: top rear corner
+  ];
+
+  // 1. Left & Right sculpted side panels + inset T-molding trim + retro vector side-art chevrons
+  for (const sx of [-hw, hw]) {
+    for (let i = 0; i < prof.length; i++) {
+      const a = prof[i], b = prof[(i + 1) % prof.length];
+      const isFront = i >= 1 && i <= 8;
+      L(sx, a[0], a[1], sx, b[0], b[1], isFront ? 0.94 : 0.54, 0);
     }
-    lRampL.push([cu - hw, cv]); lRampR.push([cu + hw, cv]);
+    // Inset parallel interior side-panel trim loop
+    const ins = [
+      [-0.84, -0.27], [-0.84, 0.26], [-0.24, 0.26], [-0.12, 0.42],
+      [-0.04, 0.42], [0.06, 0.23], [0.56, 0.11], [0.64, 0.30],
+      [0.81, 0.35], [0.86, 0.10], [0.86, -0.27],
+    ];
+    for (let i = 0; i < ins.length; i++) {
+      const a = ins[i], b = ins[(i + 1) % ins.length];
+      L(sx, a[0], a[1], sx, b[0], b[1], 0.34, 0);
+    }
+    // Retro geometric side-panel vector speed stripes
+    L(sx, -0.52, -0.22, sx, -0.10, 0.36, 0.46, 1);
+    L(sx, -0.58, -0.22, sx, -0.16, 0.36, 0.34, 0);
   }
-  for (let i = 0; i < lRampL.length - 1; i++) {
-    L(lRampL[i][0], lRampL[i][1], lRampL[i + 1][0], lRampL[i + 1][1], 0.88);
-    L(lRampR[i][0], lRampR[i][1], lRampR[i + 1][0], lRampR[i + 1][1], 0.88);
-    if (i % 2 === 0) L(lRampL[i][0], lRampL[i][1], lRampR[i][0], lRampR[i][1], 0.44);
+
+  // 2. Transverse horizontal structural cross-beams connecting left & right wings
+  for (const [py, pz, al, acc] of [
+    [-0.90, -0.34, 0.36, 0],
+    [-0.90,  0.32, 0.90, 0],
+    [-0.21,  0.32, 0.72, 0],
+    [-0.13,  0.50, 0.76, 0],
+    [-0.03,  0.50, 0.96, 1], // glowing front control-deck T-molding bar
+    [ 0.055, 0.19, 0.78, 0], // control-deck rear sill
+    [ 0.63,  0.36, 0.92, 0], // lower marquee frame
+    [ 0.84,  0.42, 0.94, 0], // upper marquee frame
+    [ 0.92,  0.12, 0.76, 0],
+    [ 0.92, -0.34, 0.38, 0],
+  ]) {
+    L(-hw, py, pz, hw, py, pz, al, acc);
   }
-  arc(-0.348, 0.245, 0.035, 0.035, 0, TAU, 10, 0.94, 0);
-  arc(-0.348, 0.245, 0.017, 0.017, 0, TAU, 6, 0.90, 1);
-  for (let i = 0; i < 16; i++) {
-    const f0 = i / 16, f1 = (i + 1) / 16;
-    const u0 = 0.19 + Math.sin(f0 * Math.PI * 0.80) * 0.185, v0 = -0.60 + f0 * 0.65;
-    const u1 = 0.19 + Math.sin(f1 * Math.PI * 0.80) * 0.185, v1 = -0.60 + f1 * 0.65;
-    L(u0, v0, u1, v1, 0.78);
-    L(u0 - 0.048, v0 + 0.018, u1 - 0.048, v1 + 0.018, 0.66);
-    if (i % 2 === 0) L(u0, v0, u0 - 0.048, v0 + 0.018, 0.40);
+
+  // 3. Illuminated Upper Marquee Lightbox & Geometric Vector Arcade Emblem
+  const mx = 0.405;
+  L(-mx, 0.65, 0.366, mx, 0.65, 0.366, 0.96, 1);
+  L(mx, 0.65, 0.366, mx, 0.82, 0.414, 0.96, 1);
+  L(mx, 0.82, 0.414, -mx, 0.82, 0.414, 0.96, 1);
+  L(-mx, 0.82, 0.414, -mx, 0.65, 0.366, 0.96, 1);
+  // Geometric vector arcade wing-star crest inside marquee
+  const mZ = (y) => 0.366 + ((y - 0.65) / 0.17) * 0.048 + 0.004;
+  L(-0.31, 0.735, mZ(0.735), -0.11, 0.775, mZ(0.775), 0.95, 1);
+  L(-0.27, 0.700, mZ(0.700), -0.09, 0.735, mZ(0.735), 0.82, 1);
+  L( 0.31, 0.735, mZ(0.735),  0.11, 0.775, mZ(0.775), 0.95, 1);
+  L( 0.27, 0.700, mZ(0.700),  0.09, 0.735, mZ(0.735), 0.82, 1);
+  // Center diamond star core in marquee
+  L(0, 0.795, mZ(0.795), 0.065, 0.735, mZ(0.735), 1.0, 1);
+  L(0.065, 0.735, mZ(0.735), 0, 0.675, mZ(0.675), 1.0, 1);
+  L(0, 0.675, mZ(0.675), -0.065, 0.735, mZ(0.735), 1.0, 1);
+  L(-0.065, 0.735, mZ(0.735), 0, 0.795, mZ(0.795), 1.0, 1);
+
+  // 4. Under-Marquee Speaker Soffit & Stereo Grille Louvers
+  L(-hw, 0.57, 0.02, hw, 0.57, 0.02, 0.64, 0);
+  for (let i = -3; i <= 3; i++) {
+    if (i === 0) continue;
+    const lx = i * 0.095;
+    L(lx - 0.028, 0.60, 0.19, lx + 0.028, 0.60, 0.19, 0.56, 0);
   }
-  for (let k = 0; k < 4; k++) {
-    const vy = -0.38 + k * 0.068;
-    L(-0.472, vy, -0.452, vy + 0.046, 0.94, k === 1 ? 1 : 0);
+
+  // 5. Recessed 4:3 Convex CRT Bezel Shroud & Curved Phosphor Frame
+  // Shroud cheek-to-bezel bevels
+  L(-hw, 0.06, 0.29, -0.355, 0.085, 0.172, 0.62, 0);
+  L( hw, 0.06, 0.29,  0.355, 0.085, 0.172, 0.62, 0);
+  L(-hw, 0.56, 0.17, -0.355, 0.558, 0.002, 0.62, 0);
+  L( hw, 0.56, 0.17,  0.355, 0.558, 0.002, 0.62, 0);
+
+  // Curved 4:3 CRT outer & inner phosphor glass border (10 subdivisions per edge)
+  const crtSteps = 10;
+  for (const sc of [1.0, 1.06]) {
+    const al = sc === 1.0 ? 0.96 : 0.52;
+    for (let i = 0; i < crtSteps; i++) {
+      const t0 = (i / crtSteps) * 2 - 1;
+      const t1 = ((i + 1) / crtSteps) * 2 - 1;
+      evalArcadeCRT(t0 * sc, -sc); const bx0 = _crtX, by0 = _crtY, bz0 = _crtZ;
+      evalArcadeCRT(t1 * sc, -sc); L(bx0, by0, bz0, _crtX, _crtY, _crtZ, al, 0);
+      evalArcadeCRT(t0 * sc,  sc); const tx0 = _crtX, ty0 = _crtY, tz0 = _crtZ;
+      evalArcadeCRT(t1 * sc,  sc); L(tx0, ty0, tz0, _crtX, _crtY, _crtZ, al, 0);
+      evalArcadeCRT(-sc, t0 * sc); const lx0 = _crtX, ly0 = _crtY, lz0 = _crtZ;
+      evalArcadeCRT(-sc, t1 * sc); L(lx0, ly0, lz0, _crtX, _crtY, _crtZ, al, 0);
+      evalArcadeCRT( sc, t0 * sc); const rx0 = _crtX, ry0 = _crtY, rz0 = _crtZ;
+      evalArcadeCRT( sc, t1 * sc); L(rx0, ry0, rz0, _crtX, _crtY, _crtZ, al, 0);
+    }
   }
-  L(-0.496, 0.58, -0.268, 0.70, 0.88); L(0.418, 0.58, 0.190, 0.70, 0.88);
-  L(-0.425, 0.30, -0.425, 0.53, 0.72); L(-0.425, 0.53, -0.262, 0.62, 0.78);
-  L(0.348, 0.30, 0.348, 0.53, 0.72);   L(0.348, 0.53, 0.185, 0.62, 0.78);
-  const sling = (uOut, uIn) => {
-    L(uOut, 0.31, uOut, 0.50, 0.94); L(uOut, 0.50, uIn, 0.568, 0.94);
-    L(uIn, 0.568, uOut, 0.31, 0.96); L(uOut, 0.45, (uOut + uIn) * 0.5, 0.435, 0.65, 1);
-  };
-  sling(-0.355, -0.205); sling(0.278, 0.128);
-  L(-0.18, 0.55, -0.038, 0.475, 0.52); L(-0.038, 0.475, 0.104, 0.55, 0.52);
-  L(-0.496, 0.64, -0.20, 0.785, 0.74); L(0.418, 0.64, 0.122, 0.785, 0.74);
-  for (let k = 0; k < 3; k++) {
-    const vy = 0.735 + k * 0.026;
-    L(-0.475, vy, -0.325 + k * 0.03, vy, 0.52);
+
+  // 6. Control Panel Surface Inset Overlay & 1P/2P Start Micro-Bezels
+  evalArcadeDeck(-0.94, 0.08); const d0x = _cpX, d0y = _cpY, d0z = _cpZ;
+  evalArcadeDeck( 0.94, 0.08); const d1x = _cpX, d1y = _cpY, d1z = _cpZ;
+  evalArcadeDeck( 0.94, 0.92); const d2x = _cpX, d2y = _cpY, d2z = _cpZ;
+  evalArcadeDeck(-0.94, 0.92); const d3x = _cpX, d3y = _cpY, d3z = _cpZ;
+  L(d0x, d0y, d0z, d1x, d1y, d1z, 0.58, 0);
+  L(d1x, d1y, d1z, d2x, d2y, d2z, 0.58, 0);
+  L(d2x, d2y, d2z, d3x, d3y, d3z, 0.58, 0);
+  L(d3x, d3y, d3z, d0x, d0y, d0z, 0.58, 0);
+
+  // 7. Front Steel Coin Door + Twin Illuminated Amber Coin-Return Rejectors + Cash Vault
+  const cdZ = 0.323;
+  L(-0.23, -0.79, cdZ,  0.23, -0.79, cdZ, 0.84, 0);
+  L( 0.23, -0.79, cdZ,  0.23, -0.29, cdZ, 0.84, 0);
+  L( 0.23, -0.29, cdZ, -0.23, -0.29, cdZ, 0.84, 0);
+  L(-0.23, -0.29, cdZ, -0.23, -0.79, cdZ, 0.84, 0);
+  L(-0.23, -0.54, cdZ,  0.23, -0.54, cdZ, 0.62, 0); // divider between coin mechs & cash box
+  L( 0.00, -0.54, cdZ,  0.00, -0.29, cdZ, 0.52, 0);
+  // Twin glowing #ff5a1f 25c coin-return rejector bezels
+  for (const cxSlot of [-0.11, 0.11]) {
+    const x0 = cxSlot - 0.042, x1 = cxSlot + 0.042;
+    const y0 = -0.47, y1 = -0.36;
+    L(x0, y0, cdZ + 0.004, x1, y0, cdZ + 0.004, 0.98, 1);
+    L(x1, y0, cdZ + 0.004, x1, y1, cdZ + 0.004, 0.98, 1);
+    L(x1, y1, cdZ + 0.004, x0, y1, cdZ + 0.004, 0.98, 1);
+    L(x0, y1, cdZ + 0.004, x0, y0, cdZ + 0.004, 0.98, 1);
+    // Vertical coin insertion slit above rejector
+    L(cxSlot, -0.345, cdZ + 0.005, cxSlot, -0.312, cdZ + 0.005, 1.0, 1);
   }
-  L(-0.46, 0.705, -0.39, 0.682, 0.90, 1); L(-0.39, 0.682, -0.32, 0.705, 0.90, 1);
-  L(0.225, 0.735, 0.390, 0.735, 0.70); L(0.390, 0.735, 0.390, 0.802, 0.70);
-  L(0.390, 0.802, 0.225, 0.802, 0.70); L(0.225, 0.802, 0.225, 0.735, 0.70);
-  arc(0.280, 0.768, 0.023, 0.023, 0, TAU, 8, 0.86, 0);
-  arc(0.335, 0.768, 0.023, 0.023, 0, TAU, 8, 0.86, 0);
-  return uv;
+  // Lower cash vault door inset
+  L(-0.15, -0.74, cdZ, 0.15, -0.74, cdZ, 0.54, 0);
+  L( 0.15, -0.74, cdZ, 0.15, -0.58, cdZ, 0.54, 0);
+  L( 0.15, -0.58, cdZ, -0.15, -0.58, cdZ, 0.54, 0);
+  L(-0.15, -0.58, cdZ, -0.15, -0.74, cdZ, 0.54, 0);
+
+  return segs;
 })();
 
-// Pre-allocated projected segment buffer for pinStaticSegs (base UV + 9 actuating button/plunger segments)
-const pinSegBuf = Array.from({ length: PIN_BASE_UV.length + 9 }, () => [0, 0, 0, 0, 0, 0]);
+const _arcSegBuf = Array.from({ length: ARCADE_CAB_3D.length }, () => [0, 0, 0, 0, 0, 0]);
 
-function pinStaticSegs(S, cr, sr, cx, cy) {
-  const baseN = PIN_BASE_UV.length;
-  for (let i = 0; i < baseN; i++) {
-    const u = PIN_BASE_UV[i];
-    const dst = pinSegBuf[i];
-    pinProjScalar(u[0], u[1], S, cr, sr, cx, cy);
-    dst[0] = _pinX; dst[1] = _pinY;
-    pinProjScalar(u[2], u[3], S, cr, sr, cx, cy);
-    dst[2] = _pinX; dst[3] = _pinY;
-    dst[4] = u[4]; dst[5] = u[5];
+function stepArcade(dt) {
+  arcade.waveT += dt;
+  const waveX = Math.sin(arcade.waveT * 1.55) * 0.22;
+
+  // Autonomous starfighter strafes smoothly across CRT bottom to line up with live invaders
+  const targetCol = ((arcade.waveT * 1.15) | 0) % ARC_INV_COLS;
+  const colBaseU = ((targetCol / (ARC_INV_COLS - 1)) * 2 - 1) * 0.54 + waveX;
+  arcade.targetX = clamp(colBaseU + Math.sin(arcade.waveT * 3.7) * 0.12, -0.76, 0.76);
+
+  const err = arcade.targetX - arcade.shipX;
+  const steer = clamp(err * 9.5 - arcade.shipVx * 3.6, -6.5, 6.5);
+  arcade.shipVx = clamp(arcade.shipVx + steer * dt, -1.55, 1.55);
+  arcade.shipX = clamp(arcade.shipX + arcade.shipVx * dt, -0.80, 0.80);
+
+  // Physical 3D ball-top joystick deflection mirrors starfighter velocity & aim
+  const wantJoyX = clamp(arcade.shipVx * 0.85, -1, 1);
+  const wantJoyY = Math.sin(arcade.waveT * 4.2) * 0.28;
+  const kj = 1 - Math.exp(-dt * 18);
+  arcade.joyX += (wantJoyX - arcade.joyX) * kj;
+  arcade.joyY += (wantJoyY - arcade.joyY) * kj;
+
+  // Decay pushbutton travel & invader burst rings
+  arcade.btnFire = Math.max(0, arcade.btnFire - dt * 6.2);
+  arcade.btnAux = Math.max(0, arcade.btnAux - dt * 4.8);
+  for (let i = 0; i < ARC_INV_N; i++) {
+    if (arcade.invHit[i] > 0) {
+      arcade.invHit[i] = Math.max(0, arcade.invHit[i] - dt * 1.85);
+    }
   }
-  let idx = baseN;
-  const setDyn = (u0, v0, u1, v1, al, c) => {
-    const dst = pinSegBuf[idx++];
-    pinProjScalar(u0, v0, S, cr, sr, cx, cy);
-    dst[0] = _pinX; dst[1] = _pinY;
-    pinProjScalar(u1, v1, S, cr, sr, cx, cy);
-    dst[2] = _pinX; dst[3] = _pinY;
-    dst[4] = al; dst[5] = c;
+
+  // Fire twin-linked plasma laser bolts upward along the tilted CRT glass
+  arcade.fireCd -= dt;
+  if (arcade.fireCd <= 0) {
+    const b = arcade.bolts[arcade.nextBolt];
+    if (!b.active) {
+      b.active = true;
+      b.u = arcade.shipX;
+      b.v = -0.66;
+      arcade.btnFire = 1;
+      arcade.nextBolt = (arcade.nextBolt + 1) % ARC_BOLT_N;
+      arcade.fireCd = 0.27;
+    } else {
+      arcade.fireCd = 0.06;
+    }
+  }
+
+  // Advance laser bolts & check intercepts against the 3x4 vector invader formation
+  for (let bi = 0; bi < ARC_BOLT_N; bi++) {
+    const b = arcade.bolts[bi];
+    if (!b.active) continue;
+    b.v += dt * 2.55;
+    if (b.v > 0.92) {
+      b.active = false;
+      continue;
+    }
+    for (let r = 0; r < ARC_INV_ROWS; r++) {
+      const iv = 0.20 + r * 0.23 + Math.cos(arcade.waveT * 2.1 + r) * 0.02;
+      if (Math.abs(b.v - iv) > 0.095) continue;
+      for (let c = 0; c < ARC_INV_COLS; c++) {
+        const idx = r * ARC_INV_COLS + c;
+        if (arcade.invHit[idx] > 0.15) continue;
+        const iu = ((c / (ARC_INV_COLS - 1)) * 2 - 1) * 0.54 + waveX;
+        if (Math.abs(b.u - iu) < 0.115) {
+          arcade.invHit[idx] = 1.0;
+          arcade.btnAux = 1.0;
+          b.active = false;
+          break;
+        }
+      }
+      if (!b.active) break;
+    }
+  }
+}
+
+function arcadeSlots(t) {
+  const S = G.S * 0.84;
+  const cx = G.cx, cy = G.cy + G.S * 0.02;
+  const yaw = -0.32 + Math.sin(t * 0.40) * 0.22;
+  const pitch = 0.21 + Math.sin(t * 0.29) * 0.035;
+  const cyw = Math.cos(yaw), syw = Math.sin(yaw);
+  const cp = Math.cos(pitch), spn = Math.sin(pitch);
+
+  let _px = 0, _py = 0;
+  const proj3 = (x, y, z) => {
+    const x1 = x * cyw + z * syw;
+    const z1 = -x * syw + z * cyw;
+    const y2 = y * cp - z1 * spn;
+    const z2 = y * spn + z1 * cp;
+    const sc = (3.8 / Math.max(0.8, 3.8 - z2 * 0.55)) * S;
+    _px = cx + x1 * sc;
+    _py = cy - y2 * sc;
   };
-  const bL = 0.036 * (1 - pin.flipL * 0.68), cL = pin.flipL > 0.3 ? 1 : 0;
-  const bR = 0.036 * (1 - pin.flipR * 0.68), cR = pin.flipR > 0.3 ? 1 : 0;
-  setDyn(-0.57, 0.51, -0.57 - bL, 0.51, 0.95, cL);
-  setDyn(-0.57 - bL, 0.51, -0.57 - bL, 0.57, 0.95, cL);
-  setDyn(-0.57 - bL, 0.57, -0.57, 0.57, 0.95, cL);
-  setDyn(0.57, 0.51, 0.57 + bR, 0.51, 0.95, cR);
-  setDyn(0.57 + bR, 0.51, 0.57 + bR, 0.57, 0.95, cR);
-  setDyn(0.57 + bR, 0.57, 0.57, 0.57, 0.95, cR);
-  const pOut = 0.915 + (1 - pin.plunge * 0.45) * 0.068;
-  setDyn(0.456, 0.915, 0.456, pOut, 0.88, 0);
-  setDyn(0.422, pOut, 0.490, pOut, 0.96, 1);
-  setDyn(0.422, pOut + 0.012, 0.490, pOut + 0.012, 0.96, 1);
-  return pinSegBuf;
-}
 
-function stepPin(dt) {
-  const b = pin.ball;
-  // Snappier arcade ball gravity & brisk solenoid rebounds
-  b.vy += 1.48 * dt;
-  b.x += b.vx * dt;
-  b.y += b.vy * dt;
+  // 1. Project precomputed 3D upright arcade cabinet chassis (zero per-frame allocations)
+  const cabLen = ARCADE_CAB_3D.length;
+  for (let i = 0; i < cabLen; i++) {
+    const sg = ARCADE_CAB_3D[i];
+    const dst = _arcSegBuf[i];
+    proj3(sg[0], sg[1], sg[2]);
+    dst[0] = _px; dst[1] = _py;
+    proj3(sg[3], sg[4], sg[5]);
+    dst[2] = _px; dst[3] = _py;
+    dst[4] = sg[6]; dst[5] = sg[7];
+  }
 
-  if (b.x < -0.455) { b.x = -0.455; b.vx = Math.abs(b.vx) * 0.94; }
-  if (b.x > 0.382) { b.x = 0.382; b.vx = -Math.abs(b.vx) * 0.94; }
-  if (b.y < -0.44) {
-    const ex = (b.x + 0.035) / 0.44, ey = (b.y + 0.44) / 0.35;
-    const r = Math.hypot(ex, ey);
-    if (r > 1) {
-      const nx = ex / r, ny = ey / r, d = b.vx * nx + b.vy * ny;
-      if (d > 0) { b.vx -= 1.92 * d * nx; b.vy -= 1.92 * d * ny; }
-      b.x = -0.035 + nx * 0.44;
-      b.y = -0.44 + ny * 0.35;
+  const nCab = Math.round(N * 0.665);
+  const nControls = Math.round(N * 0.12);
+  const nInvaders = Math.round(N * 0.14);
+  const nShip = Math.round(N * 0.062);
+  const nFx = Math.max(36, N - nCab - nControls - nInvaders - nShip);
+
+  let s = traceInto(_arcSegBuf, nCab, 0);
+
+  // 2. Live-Actuating 3D Ball-Top Joystick + 6 Tactile Arcade Pushbuttons on Control Deck
+  const nJoy = Math.round(nControls * 0.46);
+  const nBtns = nControls - nJoy;
+  const joyU = -0.46, joyD = 0.50;
+  evalArcadeDeck(joyU, joyD, 0.003);
+  const jBaseX = _cpX, jBaseY = _cpY, jBaseZ = _cpZ;
+  // Tilting joystick shaft normal + deflection
+  const jTiltX = arcade.joyX * 0.042;
+  const jTiltZ = -arcade.joyY * 0.032;
+  const jTopX = jBaseX + jTiltX;
+  const jTopY = jBaseY + 0.074 * 0.962;
+  const jTopZ = jBaseZ + 0.074 * 0.272 + jTiltZ;
+
+  const nWasher = Math.round(nJoy * 0.28);
+  const nShaft = Math.round(nJoy * 0.20);
+  const nBallTop = nJoy - nWasher - nShaft;
+
+  for (let i = 0; i < nWasher; i++) {
+    const th = (i / Math.max(1, nWasher)) * TAU;
+    evalArcadeDeck(joyU + Math.cos(th) * 0.105, joyD + Math.sin(th) * 0.145, 0.003);
+    proj3(_cpX, _cpY, _cpZ);
+    SX[s] = _px; SY[s] = _py; SA[s] = 0.72; SC[s] = 0; s++;
+  }
+  for (let i = 0; i < nShaft; i++) {
+    const f = (i + 0.5) / Math.max(1, nShaft);
+    proj3(lerp(jBaseX, jTopX, f), lerp(jBaseY, jTopY, f), lerp(jBaseZ, jTopZ, f));
+    SX[s] = _px; SY[s] = _py; SA[s] = 0.92; SC[s] = 0; s++;
+  }
+  // Glowing #ff5a1f 3D spherical arcade joystick ball-top
+  for (let i = 0; i < nBallTop; i++) {
+    const u = (i + 0.5) / Math.max(1, nBallTop);
+    const ySph = 1 - 2 * u;
+    const rSph = Math.sqrt(Math.max(0, 1 - ySph * ySph)) * 0.030;
+    const th = i * 2.39996323 + t * 1.2;
+    proj3(jTopX + Math.cos(th) * rSph, jTopY + ySph * 0.030, jTopZ + Math.sin(th) * rSph);
+    SX[s] = _px; SY[s] = _py; SA[s] = 1.0; SC[s] = 1; s++;
+  }
+
+  // 6 ergonomic arcade action pushbuttons (2 rows x 3 cols on right half of control deck)
+  const BTN_POS = [
+    [0.14, 0.36], [0.34, 0.42], [0.54, 0.40],
+    [0.18, 0.66], [0.38, 0.72], [0.58, 0.70],
+  ];
+  const perBtn = Math.max(4, Math.floor(nBtns / 6));
+  for (let b = 0; b < 6; b++) {
+    const cnt = b === 5 ? (nCab + nControls - s) : perBtn;
+    const isFire = b === 0;
+    const isAux = b === 1 || b === 3;
+    const press = isFire ? arcade.btnFire : isAux ? arcade.btnAux : 0;
+    const lift = 0.014 * (1 - press * 0.72);
+    const hot = (isFire && (press > 0.25 || Math.sin(t * 5) > 0.6)) || (isAux && press > 0.35) ? 1 : 0;
+    const [bu, bd] = BTN_POS[b];
+    for (let j = 0; j < cnt && s < N; j++) {
+      const th = (j / Math.max(1, cnt)) * TAU;
+      const radScale = (j & 1) ? 1.0 : 0.62;
+      evalArcadeDeck(bu + Math.cos(th) * 0.068 * radScale, bd + Math.sin(th) * 0.095 * radScale, lift);
+      proj3(_cpX, _cpY, _cpZ);
+      SX[s] = _px; SY[s] = _py; SA[s] = hot ? 1.0 : 0.84; SC[s] = hot; s++;
     }
   }
-  // 3 Toothed Gear-Turbine Pop Bumpers — crisp high-impulse solenoid kick
-  for (let i = 0; i < 3; i++) {
-    const [bx, by, br] = BUMP[i];
-    const dx = b.x - bx, dy = b.y - by, d = Math.hypot(dx, dy);
-    if (d < br + 0.030 && d > 0.001) {
-      const nx = dx / d, ny = dy / d;
-      b.x = bx + nx * (br + 0.030);
-      b.y = by + ny * (br + 0.030);
-      const spd = clamp(Math.hypot(b.vx, b.vy) * 1.15, 0.92, 1.38);
-      b.vx = nx * spd;
-      b.vy = ny * spd;
-      pin.pop[i] = 1;
-      pin.hitPulse = 1;
-    }
-    pin.pop[i] = Math.max(0, pin.pop[i] - dt * 5.8);
-  }
-  pin.hitPulse = Math.max(0, pin.hitPulse - dt * 4.2);
 
-  // Ultra-snappy mechanical flipper actuation
-  const wantL = b.y > 0.41 && b.x < 0.02 ? 1 : 0;
-  const wantR = b.y > 0.41 && b.x >= -0.08 ? 1 : 0;
-  pin.flipL += (wantL - pin.flipL) * (1 - Math.exp(-dt * (wantL ? 46 : 11)));
-  pin.flipR += (wantR - pin.flipR) * (1 - Math.exp(-dt * (wantR ? 46 : 11)));
+  // 3. 12 Animated Vector Space-Invaders on the Recessed Convex 4:3 CRT Glass
+  const waveX = Math.sin(arcade.waveT * 1.55) * 0.22;
+  const flap = Math.sin(escapement(t, 3.6, Math.PI)) > 0 ? 1 : -1;
+  const perInv = Math.max(6, Math.floor(nInvaders / ARC_INV_N));
+  const leadInv = ((t * 2.4) | 0) % ARC_INV_N;
 
-  if (b.y > 0.57) {
-    b.y = 0.57;
-    b.vy = -(1.46 + Math.random() * 0.38);
-    b.vx = (Math.random() - 0.5) * 0.92 - (b.x + 0.038) * 1.15;
-    pin.plunge = 1;
-  }
-  pin.plunge = Math.max(0, pin.plunge - dt * 4.0);
-}
+  for (let idx = 0; idx < ARC_INV_N; idx++) {
+    const r = (idx / ARC_INV_COLS) | 0;
+    const c = idx % ARC_INV_COLS;
+    const cnt = idx === ARC_INV_N - 1 ? (nCab + nControls + nInvaders - s) : perInv;
+    const cu = ((c / (ARC_INV_COLS - 1)) * 2 - 1) * 0.54 + waveX;
+    const cv = 0.20 + r * 0.23 + Math.cos(arcade.waveT * 2.1 + r) * 0.02;
+    const hit = arcade.invHit[idx];
+    const isHot = hit > 0.05 || idx === leadInv || r === ARC_INV_ROWS - 1 ? 1 : 0;
 
-function pinSlots(t) {
-  const S = G.S * 0.96;
-  const roll = Math.sin(t * 0.42) * 0.022;
-  const cr = Math.cos(roll), sr = Math.sin(roll);
-  const pcx = G.cx, pcy = G.cy - G.S * 0.02;
-  const segs = pinStaticSegs(S, cr, sr, pcx, pcy);
-  const nFrame = Math.round(N * 0.58);
-  const nAstro = Math.round(N * 0.14);
-  const nBump = Math.round(N * 0.145);
-  const nFlip = Math.round(N * 0.075);
-  const nSpring = Math.round(N * 0.028);
-  const nBall = Math.max(60, N - nFrame - nAstro - nBump - nFlip - nSpring);
-
-  let s = traceInto(segs, nFrame, 0);
-
-  // Centerpiece Space-Cadet Gyroscopic Astrolabe Warp Ring
-  const mcx = -0.038, mcy = 0.125;
-  const activeLamp = ((t * 7.5) | 0) % 12;
-  const gimRot = escapement(t, 3.2, -TAU / 24);
-  const invAstro = 1 / nAstro;
-  const invPodCnt = 1 / Math.max(1, (nAstro * 0.30) / 12);
-  for (let i = 0; i < nAstro; i++) {
-    const f = i * invAstro;
-    let u, v, al, acc = 0;
-    if (f < 0.34) {
-      const th = (f / 0.34) * TAU;
-      const tick = (i % 6 === 0) ? 0.014 : 0;
-      u = mcx + Math.cos(th) * (0.172 + tick);
-      v = mcy + Math.sin(th) * (0.172 + tick);
-      al = 0.88;
-    } else if (f < 0.64) {
-      const k = i % 12;
-      const th0 = (k / 12) * TAU;
-      const la = (((i / 12) | 0) * invPodCnt) * TAU;
-      u = mcx + Math.cos(th0) * 0.128 + Math.cos(la) * 0.017;
-      v = mcy + Math.sin(th0) * 0.128 + Math.sin(la) * 0.017;
-      acc = (k === activeLamp || k === (activeLamp + 4) % 12 || k === (activeLamp + 8) % 12 || pin.hitPulse > 0.3) ? 1 : 0;
-      al = acc ? 1.0 : 0.58;
-    } else if (f < 0.86) {
-      const g = (f - 0.64) * (1 / 0.22);
-      if (g < 0.68) {
-        const th = (g / 0.68) * TAU + gimRot;
-        u = mcx + Math.cos(th) * 0.082;
-        v = mcy + Math.sin(th) * 0.082;
-        al = 0.82;
+    for (let j = 0; j < cnt && s < N; j++) {
+      const f = j / Math.max(1, cnt);
+      let iu, iv, ial;
+      if (hit > 0.05) {
+        // Expanding #ff5a1f vector burst ring on CRT glass when intercepted by laser bolt
+        const burstEnv = 1 - hit;
+        const rad = 0.03 + burstEnv * 0.12 * ((j & 1) ? 1.0 : 0.62);
+        const th = f * TAU + burstEnv * 2.4;
+        iu = cu + Math.cos(th) * rad;
+        iv = cv + Math.sin(th) * rad * 1.25;
+        ial = clamp(hit * 1.25, 0.22, 1.0);
+      } else if (f < 0.55) {
+        // Crisp angular diamond invader core
+        const g = (f / 0.55) * 4;
+        const edge = g | 0;
+        const k = g - edge;
+        const rx = 0.068, ry = 0.052;
+        const vx0 = edge === 0 ? 0 : edge === 1 ? rx : edge === 2 ? 0 : -rx;
+        const vy0 = edge === 0 ? ry : edge === 1 ? 0 : edge === 2 ? -ry : 0;
+        const vx1 = edge === 0 ? rx : edge === 1 ? 0 : edge === 2 ? -rx : 0;
+        const vy1 = edge === 0 ? 0 : edge === 1 ? -ry : edge === 2 ? 0 : ry;
+        iu = cu + lerp(vx0, vx1, k);
+        iv = cv + lerp(vy0, vy1, k);
+        ial = 0.94;
       } else {
-        const a = gimRot + (i & 3) * (Math.PI * 0.5);
-        const rr = 0.036 + 0.046 * ((g - 0.68) * (1 / 0.32));
-        u = mcx + Math.cos(a) * rr;
-        v = mcy + Math.sin(a) * rr;
-        al = 0.72;
+        // Flapping vector invader side wings
+        const side = (j & 1) ? 1 : -1;
+        const wF = ((f - 0.55) / 0.45);
+        iu = cu + side * (0.064 + wF * 0.048);
+        iv = cv + flap * wF * 0.038;
+        ial = 0.86;
       }
-    } else {
-      const rr = Math.sqrt((f - 0.86) * (1 / 0.14)) * 0.036;
-      const th = i * 2.399963 - t * 1.4;
-      u = mcx + Math.cos(th) * rr;
-      v = mcy + Math.sin(th) * rr;
-      acc = 1; al = 1.0;
-    }
-    pinProjScalar(u, v, S, cr, sr, pcx, pcy);
-    SX[s] = _pinX; SY[s] = _pinY; SA[s] = al; SC[s] = acc; s++;
-  }
-
-  // 3 Steampunk Escapement Gear-Turbine Pop Bumpers
-  const gearStep = escapement(t, 4.2, TAU / 20);
-  const invPer = 1 / Math.ceil(nBump / 3);
-  for (let i = 0; i < nBump; i++) {
-    const k = i % 3, j = (i / 3) | 0;
-    const bmp = BUMP[k];
-    const ring = j % 3;
-    const dir = k === 1 ? -1 : 1;
-    const aBase = j * invPer * TAU;
-    const th = aBase + gearStep * dir * (ring === 1 ? -0.7 : 1);
-    const pop = pin.pop[k];
-    const tooth = ring === 2 ? (Math.sin(aBase * 10) > 0.15 ? 1.14 : 0.96) : 1.0;
-    const r = (ring === 0 ? bmp[2] * 0.38 : ring === 1 ? bmp[2] * 0.72 : bmp[2] * tooth) * (1 + pop * 0.42);
-    pinProjScalar(bmp[0] + Math.cos(th) * r, bmp[1] + Math.sin(th) * r, S, cr, sr, pcx, pcy);
-    SX[s] = _pinX; SY[s] = _pinY; SA[s] = ring === 0 ? 0.92 : 0.96; SC[s] = (pop > 0.18 || ring === 0) ? 1 : 0; s++;
-  }
-
-  // Exposed-Linkage Mechanical Flippers
-  const halfF = nFlip >> 1;
-  for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
-    const side = sideIdx === 0 ? -1 : 1;
-    const px0 = side === -1 ? -0.262 : 0.185;
-    const py0 = 0.62;
-    const actF = side === -1 ? pin.flipL : pin.flipR;
-    const ang = 0.42 - actF * 0.92;
-    const dx = -side * Math.cos(ang), dy = Math.sin(ang);
-    const cnt = sideIdx === 0 ? halfF : nFlip - halfF;
-    const hubN = Math.floor(cnt * 0.28);
-    const invHub = TAU / Math.max(1, hubN);
-    const invBlade = 1 / Math.max(1, cnt - hubN);
-    for (let j = 0; j < cnt; j++) {
-      let x, y;
-      if (j < hubN) {
-        const th = j * invHub - side * actF * 1.2;
-        x = px0 + Math.cos(th) * 0.026;
-        y = py0 + Math.sin(th) * 0.026;
-      } else {
-        const u = (j - hubN + 0.5) * invBlade * 0.205;
-        const lane = j % 3;
-        const edge = (lane === 0 ? 0 : lane === 1 ? 1 : -1) * (0.026 - u * 0.088);
-        x = px0 + u * dx - edge * dy;
-        y = py0 + u * dy + edge * dx;
-      }
-      pinProjScalar(x, y, S, cr, sr, pcx, pcy);
-      SX[s] = _pinX; SY[s] = _pinY; SA[s] = 0.98; SC[s] = actF > 0.45 && j < hubN ? 1 : 0; s++;
+      evalArcadeCRT(clamp(iu, -0.96, 0.96), clamp(iv, -0.96, 0.96));
+      proj3(_crtX, _crtY, _crtZ);
+      SX[s] = _px; SY[s] = _py; SA[s] = ial; SC[s] = isHot; s++;
     }
   }
 
-  // Helical Plunger Launch Spring
-  const invSpr = 1 / nSpring;
-  const comp = 1 - pin.plunge * 0.34;
-  const sprAcc = pin.plunge > 0.35 ? 1 : 0;
-  for (let i = 0; i < nSpring; i++) {
-    const f = (i + 0.5) * invSpr;
-    pinProjScalar(0.457 + Math.sin(f * TAU * 7.5) * 0.028, 0.78 - f * 0.21 * comp, S, cr, sr, pcx, pcy);
-    SX[s] = _pinX; SY[s] = _pinY; SA[s] = 0.65 + 0.35 * f; SC[s] = sprAcc; s++;
+  // 4. Hero Vector Starfighter + Flickering Thruster Plume at CRT Bottom
+  const su = arcade.shipX, sv = -0.76;
+  const bankTilt = clamp(-arcade.shipVx * 0.025, -0.035, 0.035);
+  const nHull = Math.round(nShip * 0.76);
+  const nThrust = nShip - nHull;
+  // Delta-wing vector starfighter perimeter: Nose -> Right Wingtip -> Right Tail -> Center Notch -> Left Tail -> Left Wingtip -> Nose
+  const SHIP_PTS = [
+    [0, 0.095],
+    [0.105, -0.055],
+    [0.045, -0.065],
+    [0, -0.032],
+    [-0.045, -0.065],
+    [-0.105, -0.055],
+  ];
+  for (let i = 0; i < nHull && s < N; i++) {
+    const g = (i / Math.max(1, nHull)) * SHIP_PTS.length;
+    const ei = g | 0;
+    const k = g - ei;
+    const p0 = SHIP_PTS[ei % SHIP_PTS.length];
+    const p1 = SHIP_PTS[(ei + 1) % SHIP_PTS.length];
+    const du = lerp(p0[0], p1[0], k);
+    const dv = lerp(p0[1], p1[1], k) + du * bankTilt * 4;
+    evalArcadeCRT(clamp(su + du, -0.96, 0.96), clamp(sv + dv, -0.96, 0.96));
+    proj3(_crtX, _crtY, _crtZ);
+    SX[s] = _px; SY[s] = _py; SA[s] = 0.98; SC[s] = ei === 0 || ei === 5 ? 1 : 0; s++;
+  }
+  for (let i = 0; i < nThrust && s < N; i++) {
+    const f = (i + 0.5) / Math.max(1, nThrust);
+    const flicker = 0.045 + 0.035 * (0.5 + 0.5 * Math.sin(t * 28 + i));
+    const spread = ((i % 3) - 1) * 0.016 * (1 - f * 0.6);
+    evalArcadeCRT(clamp(su + spread, -0.96, 0.96), clamp(sv - 0.045 - f * flicker, -0.96, 0.96));
+    proj3(_crtX, _crtY, _crtZ);
+    SX[s] = _px; SY[s] = _py; SA[s] = 1.0 - f * 0.35; SC[s] = 1; s++;
   }
 
-  // Live glowing chrome-orange pinball
-  const b = pin.ball;
-  pinProjScalar(b.x, b.y, S, cr, sr, pcx, pcy);
-  const bcx = _pinX, bcy = _pinY;
-  const nRim = Math.round(nBall * 0.66);
-  const nCore = Math.max(1, nBall - nRim);
-  const rRim = 0.024 * S, rCore = 0.011 * S;
-  for (let i = 0; i < nBall && s < N; i++) {
-    if (i < nRim) {
-      const th = (i / nRim) * TAU;
-      SX[s] = bcx + Math.cos(th) * rRim; SY[s] = bcy + Math.sin(th) * rRim; SA[s] = 1; SC[s] = 1; s++;
+  // 5. 3 Live Plasma Laser Bolts + Scrolling CRT Vector Starfield
+  const nBoltsTotal = Math.round(nFx * 0.45);
+  const perBolt = Math.max(4, Math.floor(nBoltsTotal / ARC_BOLT_N));
+  for (let bi = 0; bi < ARC_BOLT_N; bi++) {
+    const b = arcade.bolts[bi];
+    const cnt = bi === ARC_BOLT_N - 1 ? (nBoltsTotal - perBolt * (ARC_BOLT_N - 1)) : perBolt;
+    for (let j = 0; j < cnt && s < N; j++) {
+      const f = (j + 0.5) / Math.max(1, cnt);
+      // Inactive bolt bots stay docked inside the starfighter nose cannon so firing launches them continuously
+      const bu = b.active ? b.u : su;
+      const bv = b.active ? (b.v + (f - 0.5) * 0.115) : (sv + 0.04 + f * 0.045);
+      evalArcadeCRT(clamp(bu, -0.95, 0.95), clamp(bv, -0.95, 0.95));
+      proj3(_crtX, _crtY, _crtZ);
+      SX[s] = _px; SY[s] = _py; SA[s] = b.active ? 1.0 : 0.72; SC[s] = 1; s++;
+    }
+  }
+
+  // Scrolling parallax CRT starfield + top HUD score/lives bar pips
+  const rem = N - s;
+  for (let i = 0; i < rem; i++) {
+    if (i < 18) {
+      // Top CRT HUD telemetry pips
+      const hu = -0.82 + (i / 17) * 1.64;
+      evalArcadeCRT(hu, 0.88);
+      proj3(_crtX, _crtY, _crtZ);
+      SX[s] = _px; SY[s] = _py; SA[s] = 0.70; SC[s] = i < 4 ? 1 : 0; s++;
     } else {
-      const th = ((i - nRim) / nCore) * TAU;
-      SX[s] = bcx + Math.cos(th) * rCore; SY[s] = bcy + Math.sin(th) * rCore; SA[s] = 1; SC[s] = 1; s++;
+      let h = (i + 17) >>> 0;
+      h ^= h >>> 16;
+      h = Math.imul(h, 0x7feb352d) >>> 0;
+      h ^= h >>> 15;
+      h = Math.imul(h, 0x846ca68b) >>> 0;
+      h ^= h >>> 16;
+      const starU = (((h & 1023) / 1023) * 2 - 1) * 0.86;
+      const spd = 0.20 + ((h >>> 10) & 7) * 0.04;
+      const baseV = (((h >>> 13) & 1023) / 1023);
+      const starV = 0.82 - (((baseV + t * spd) % 1) * 1.66);
+      evalArcadeCRT(starU, starV);
+      proj3(_crtX, _crtY, _crtZ);
+      SX[s] = _px; SY[s] = _py; SA[s] = 0.24 + ((h & 3) * 0.06); SC[s] = 0; s++;
     }
   }
   fillRemainder(s);
@@ -3761,7 +3924,7 @@ function realmSlots(t) {
 
 const SCENE_BUILDERS = {
   sand: sandSlots,
-  pinball: pinSlots,
+  arcade: arcadeSlots,
   town: townSlots,
   globe: globeSlots,
   realm: realmSlots,
@@ -5027,7 +5190,7 @@ function step(t, dt, allowVideoSample = true) {
     // Advance interactive project sub-simulations when active
     const activeScene = act > 0 && activeProjects[act - 1] ? activeProjects[act - 1].scene : '';
     if (activeScene === 'sand') stepSand(dt, true);
-    else if (activeScene === 'pinball') stepPin(dt);
+    else if (activeScene === 'arcade') stepArcade(dt);
   }
 
   computeSlots(t, dt);
