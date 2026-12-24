@@ -8,9 +8,10 @@ import { CHARACTER_TAGS, EPISODES } from './episodes.js';
 // Declarative homepage project showcase.
 // Uncomment any inactive line below to re-enable its link and live 3D nanobot diorama:
 export const PROJECTS = [
-  { id: 'sand', title: 'sand is cool', host: 'sand.senkrov.com', url: 'https://sand.senkrov.com', scene: 'sand', active: true },
   { id: 'arcade', title: 'arcade', host: 'arcade.senkrov.com', url: 'https://arcade.senkrov.com', scene: 'arcade', active: true },
+  { id: 'sand', title: 'sand is cool', host: 'sand.senkrov.com', url: 'https://sand.senkrov.com', scene: 'sand', active: true },
   { id: 'trade-frontier', title: 'trade frontier', host: 'tf.senkrov.com', url: 'https://tf.senkrov.com', scene: 'town', active: true },
+  { id: 'blood-crescent', title: 'blood crescent', host: 'bc.senkrov.com', url: 'https://bc.senkrov.com', scene: 'blood-crescent', active: true },
   // { id: 'sphaera', title: 'sphaera', host: 'sphaera.senkrov.com', url: 'https://sphaera.senkrov.com', scene: 'globe', active: true },
   // { id: 'realm-of-carbon', title: 'realm of carbon', host: 'roc.senkrov.com', url: 'https://roc.senkrov.com', scene: 'realm', active: true },
 ];
@@ -3413,6 +3414,557 @@ function townSlots(t) {
 }
 
 // ---------------------------------------------------------------------------
+// 8b. PROJECT 4 · blood crescent (bc.senkrov.com)
+// 3D eclipsed blood crescent moon overhanging a circular ritual arena inscribed
+// with sacred octagram & rune-ring sigil geometry, while a curved katana carves
+// blazing #ff5a1f Blood Sweep crescent slash arcs and parries incoming phantom
+// orbs with expanding 3D shockwave rings
+// ---------------------------------------------------------------------------
+const BC_ORB_N = 4;
+const BC_PARRY_N = 3;
+
+const BC_MOON = (() => {
+  const R1 = 0.375;
+  const R2 = 0.323;
+  const d = 0.127;
+  const alpha = 0.48;
+  const cosTh = clamp((R1 * R1 + d * d - R2 * R2) / (2 * R1 * d), -0.999, 0.999);
+  const thCusp = Math.acos(cosTh);
+  const cosPh = clamp((R1 * cosTh - d) / R2, -0.999, 0.999);
+  const phCusp = Math.acos(cosPh);
+  return {
+    mx: -0.06,
+    my: 0.60,
+    mz: -0.26,
+    R1,
+    R2,
+    ox: d * Math.cos(alpha),
+    oy: d * Math.sin(alpha),
+    alpha,
+    thCusp,
+    phCusp,
+    span1: TAU - 2 * thCusp,
+    span2: TAU - 2 * phCusp,
+  };
+})();
+
+const bcState = {
+  clock: 0,
+  bladeAng: 0.82,
+  slashStart: -1.42,
+  slashEnd: 0.92,
+  slashProg: 0.92,
+  slashFade: 0.94,
+  slashDir: 1,
+  slashTilt: 0.19,
+  slashCd: 0.14,
+  spawnAngle: 2.15,
+  nextParry: 1,
+  orbs: [
+    { ang: 1.95, r: 0.44, vr: -0.46, spin: 0.34, yOff: 0.03, state: 0, flash: 0 },
+    { ang: 3.68, r: 0.63, vr: -0.44, spin: -0.30, yOff: -0.02, state: 0, flash: 0 },
+    { ang: 5.24, r: 0.81, vr: -0.45, spin: 0.28, yOff: 0.04, state: 0, flash: 0 },
+    { ang: 0.56, r: 0.54, vr: 1.38, spin: -0.55, yOff: 0.01, state: 1, flash: 0.78 },
+  ],
+  parries: [
+    { x: Math.cos(0.56) * 0.31, y: -0.17, z: Math.sin(0.56) * 0.31, r: 0.11, life: 0.74, ang: 0.56, tilt: 0.19 },
+    { x: -0.25, y: -0.35, z: 0, r: 0.04, life: 0, ang: 2.6, tilt: -0.18 },
+    { x: 0, y: -0.35, z: 0.25, r: 0.04, life: 0, ang: 4.7, tilt: 0.16 },
+  ],
+};
+
+const BC_ARENA_3D = (() => {
+  const segs = [];
+  const L = (x0, y0, z0, x1, y1, z1, al = 0.82, acc = 0) => {
+    segs.push([x0, y0, z0, x1, y1, z1, al, acc]);
+  };
+  const yF = -0.35;
+  const yP = -0.405;
+  const rOut = 0.88;
+  const rPlinth = 0.905;
+  const rMid = 0.77;
+  const rSig = 0.55;
+  const rIn = 0.25;
+
+  // 1. Outer circular stone ritual arena ring + stepped plinth skirt
+  const nOut = 64;
+  for (let i = 0; i < nOut; i++) {
+    const a0 = (i / nOut) * TAU, a1 = ((i + 1) / nOut) * TAU;
+    L(Math.cos(a0) * rOut, yF, Math.sin(a0) * rOut, Math.cos(a1) * rOut, yF, Math.sin(a1) * rOut, 0.90, 0);
+    if ((i & 1) === 0) {
+      const a2 = ((i + 2) / nOut) * TAU;
+      L(Math.cos(a0) * rPlinth, yP, Math.sin(a0) * rPlinth, Math.cos(a2) * rPlinth, yP, Math.sin(a2) * rPlinth, 0.42, 0);
+    }
+    if ((i & 3) === 0) {
+      L(Math.cos(a0) * rOut, yF, Math.sin(a0) * rOut, Math.cos(a0) * rPlinth, yP, Math.sin(a0) * rPlinth, 0.52, 0);
+    }
+  }
+
+  // 2. Inner rune-track boundary circle (R = 0.77) + 16 inscribed geometric rune glyphs
+  const nMid = 56;
+  for (let i = 0; i < nMid; i++) {
+    const a0 = (i / nMid) * TAU, a1 = ((i + 1) / nMid) * TAU;
+    L(Math.cos(a0) * rMid, yF, Math.sin(a0) * rMid, Math.cos(a1) * rMid, yF, Math.sin(a1) * rMid, 0.62, 0);
+  }
+  for (let g = 0; g < 16; g++) {
+    const a = (g / 16) * TAU;
+    const isCard = (g & 3) === 0;
+    const acc = isCard ? 1 : 0;
+    const al = isCard ? 0.92 : 0.58;
+    const rA = 0.79, rB = 0.858, rM = 0.824;
+    const da = 0.042;
+    if ((g & 1) === 0) {
+      // Diamond / elder bind-rune seal
+      L(Math.cos(a) * rA, yF, Math.sin(a) * rA, Math.cos(a + da) * rM, yF, Math.sin(a + da) * rM, al, acc);
+      L(Math.cos(a + da) * rM, yF, Math.sin(a + da) * rM, Math.cos(a) * rB, yF, Math.sin(a) * rB, al, acc);
+      L(Math.cos(a) * rB, yF, Math.sin(a) * rB, Math.cos(a - da) * rM, yF, Math.sin(a - da) * rM, al, acc);
+      L(Math.cos(a - da) * rM, yF, Math.sin(a - da) * rM, Math.cos(a) * rA, yF, Math.sin(a) * rA, al, acc);
+    } else {
+      // Angular rune chevron + staff
+      L(Math.cos(a) * rA, yF, Math.sin(a) * rA, Math.cos(a) * rB, yF, Math.sin(a) * rB, al, 0);
+      L(Math.cos(a - da * 0.85) * rM, yF, Math.sin(a - da * 0.85) * rM, Math.cos(a) * rB, yF, Math.sin(a) * rB, al * 0.85, 0);
+      L(Math.cos(a + da * 0.85) * rM, yF, Math.sin(a + da * 0.85) * rM, Math.cos(a) * rB, yF, Math.sin(a) * rB, al * 0.85, 0);
+    }
+  }
+
+  // 3. Sacred Octagram Ritual Sigil (twin counter-rotated inscribed squares) + 8 radial ley channels
+  for (let sq = 0; sq < 2; sq++) {
+    const off = sq * (Math.PI * 0.25);
+    for (let k = 0; k < 4; k++) {
+      const a0 = off + k * (Math.PI * 0.5);
+      const a1 = off + (k + 1) * (Math.PI * 0.5);
+      L(Math.cos(a0) * rSig, yF, Math.sin(a0) * rSig, Math.cos(a1) * rSig, yF, Math.sin(a1) * rSig, 0.48, 0);
+    }
+  }
+  for (let k = 0; k < 8; k++) {
+    const a = k * (Math.PI * 0.25);
+    const ca = Math.cos(a), sa = Math.sin(a);
+    L(ca * rIn, yF, sa * rIn, ca * rMid, yF, sa * rMid, (k & 1) === 0 ? 0.50 : 0.34, 0);
+  }
+
+  // 4. Inner Duelist Sanctuary Circle (R = 0.25) + Inscribed Floor Blood-Crescent Crest
+  const nIn = 36;
+  for (let i = 0; i < nIn; i++) {
+    const a0 = (i / nIn) * TAU, a1 = ((i + 1) / nIn) * TAU;
+    L(Math.cos(a0) * rIn, yF, Math.sin(a0) * rIn, Math.cos(a1) * rIn, yF, Math.sin(a1) * rIn, 0.78, 0);
+  }
+  const nCrest = 14;
+  for (let i = 0; i < nCrest; i++) {
+    const u0 = i / nCrest, u1 = (i + 1) / nCrest;
+    const a0 = -2.15 + u0 * 4.30, a1 = -2.15 + u1 * 4.30;
+    L(Math.cos(a0) * 0.16, yF, Math.sin(a0) * 0.16, Math.cos(a1) * 0.16, yF, Math.sin(a1) * 0.16, 0.84, 1);
+    const b0 = -1.75 + u0 * 3.50, b1 = -1.75 + u1 * 3.50;
+    L(0.048 + Math.cos(b0) * 0.128, yF, Math.sin(b0) * 0.128, 0.048 + Math.cos(b1) * 0.128, yF, Math.sin(b1) * 0.128, 0.72, 1);
+  }
+
+  // 5. Four Flanking Ritual Boundary Monoliths framing the rear crescent horizon
+  for (const [mAng, mH] of [[-2.68, 0.24], [-2.14, 0.24], [-1.00, 0.24], [-0.46, 0.24]]) {
+    const mx = Math.cos(mAng) * 0.89, mz = Math.sin(mAng) * 0.89;
+    const tx = -Math.sin(mAng) * 0.032, tz = Math.cos(mAng) * 0.032;
+    const rx = Math.cos(mAng) * 0.024, rz = Math.sin(mAng) * 0.024;
+    const yTop = yF + mH;
+    // Tapered monolith edges
+    L(mx - tx - rx, yF, mz - tz - rz, mx - tx * 0.62 - rx * 0.62, yTop, mz - tz * 0.62 - rz * 0.62, 0.70, 0);
+    L(mx + tx - rx, yF, mz + tz - rz, mx + tx * 0.62 - rx * 0.62, yTop, mz + tz * 0.62 - rz * 0.62, 0.70, 0);
+    L(mx + tx + rx, yF, mz + tz + rz, mx + tx * 0.62 + rx * 0.62, yTop, mz + tz * 0.62 + rz * 0.62, 0.56, 0);
+    L(mx - tx * 0.62 - rx * 0.62, yTop, mz - tz * 0.62 - rz * 0.62, mx, yTop + 0.055, mz, 0.86, 0);
+    L(mx + tx * 0.62 - rx * 0.62, yTop, mz + tz * 0.62 - rz * 0.62, mx, yTop + 0.055, mz, 0.86, 0);
+    // Floating #ff5a1f blood-rune crystal above monolith apex
+    const cy0 = yTop + 0.085, cy1 = yTop + 0.145, cyM = yTop + 0.115;
+    L(mx, cy0, mz, mx + tx * 0.55, cyM, mz + tz * 0.55, 0.96, 1);
+    L(mx + tx * 0.55, cyM, mz + tz * 0.55, mx, cy1, mz, 0.96, 1);
+    L(mx, cy1, mz, mx - tx * 0.55, cyM, mz - tz * 0.55, 0.96, 1);
+    L(mx - tx * 0.55, cyM, mz - tz * 0.55, mx, cy0, mz, 0.96, 1);
+  }
+
+  return segs;
+})();
+
+const _bcSegBuf = Array.from({ length: BC_ARENA_3D.length }, () => [0, 0, 0, 0, 0, 0]);
+
+function triggerBloodSlash(impactAng, yHit, rHit, spawnParry) {
+  bcState.slashDir = -bcState.slashDir;
+  const sweepSpan = 2.38;
+  bcState.slashStart = impactAng - bcState.slashDir * (sweepSpan * 0.56);
+  bcState.slashEnd = impactAng + bcState.slashDir * (sweepSpan * 0.44);
+  bcState.slashProg = 0.18;
+  bcState.slashFade = 1.0;
+  bcState.slashTilt = bcState.slashDir * (0.16 + 0.06 * Math.sin(bcState.clock * 1.7));
+  bcState.slashCd = 0.24;
+
+  if (spawnParry) {
+    const p = bcState.parries[bcState.nextParry];
+    bcState.nextParry = (bcState.nextParry + 1) % BC_PARRY_N;
+    p.x = Math.cos(impactAng) * rHit;
+    p.y = yHit;
+    p.z = Math.sin(impactAng) * rHit;
+    p.r = 0.038;
+    p.life = 1.0;
+    p.ang = impactAng;
+    p.tilt = bcState.slashTilt;
+  }
+}
+
+function stepBloodCrescent(dt) {
+  bcState.clock += dt;
+  bcState.slashCd = Math.max(0, bcState.slashCd - dt);
+
+  // Advance katana swing progress & lingering blood-crescent trail
+  if (bcState.slashProg < 1) {
+    bcState.slashProg = Math.min(1, bcState.slashProg + dt * 4.4);
+  } else {
+    bcState.slashFade = Math.max(0.46, bcState.slashFade - dt * 0.85);
+  }
+  const eased = 1 - Math.pow(1 - bcState.slashProg, 3);
+  bcState.bladeAng = lerp(bcState.slashStart, bcState.slashEnd, eased);
+
+  // Advance expanding 3D parry shockwave rings
+  for (let i = 0; i < BC_PARRY_N; i++) {
+    const p = bcState.parries[i];
+    if (p.life > 0) {
+      p.r += dt * (0.46 * p.life + 0.14);
+      p.life = Math.max(0, p.life - dt * 1.55);
+    }
+  }
+
+  // Advance incoming & deflected phantom orbs
+  let parriedThisStep = false;
+  for (let i = 0; i < BC_ORB_N; i++) {
+    const o = bcState.orbs[i];
+    if (o.state === 0) {
+      o.r += o.vr * dt;
+      o.ang += o.spin * dt;
+      if (!parriedThisStep && o.r <= 0.33 && bcState.slashCd <= 0) {
+        parriedThisStep = true;
+        const yHit = -0.18 + o.yOff;
+        triggerBloodSlash(o.ang, yHit, o.r, true);
+        o.state = 1;
+        o.vr = 1.42;
+        o.spin = -o.spin * 1.75;
+        o.flash = 1.0;
+      } else if (o.r < 0.24) {
+        // Fallback auto-deflect if two orbs arrive simultaneously during slash cooldown
+        const yHit = -0.18 + o.yOff;
+        triggerBloodSlash(o.ang, yHit, 0.28, true);
+        o.r = 0.29;
+        o.state = 1;
+        o.vr = 1.36;
+        o.flash = 1.0;
+      }
+    } else {
+      o.r += o.vr * dt;
+      o.ang += o.spin * dt;
+      o.flash = Math.max(0.25, o.flash - dt * 1.4);
+      if (o.r >= 0.94) {
+        bcState.spawnAngle = (bcState.spawnAngle + 2.39996323) % TAU;
+        o.ang = bcState.spawnAngle;
+        o.r = 0.90;
+        o.vr = -(0.41 + (i & 1) * 0.06);
+        o.spin = ((i & 1) ? 1 : -1) * (0.26 + (i % 3) * 0.05);
+        o.yOff = ((i % 3) - 1) * 0.032;
+        o.state = 0;
+        o.flash = 0;
+      }
+    }
+  }
+}
+
+function bloodCrescentSlots(t) {
+  const S = G.S * 0.85;
+  const cx = G.cx, cy = G.cy + G.S * 0.035;
+  const yaw = Math.sin(t * 0.24) * 0.16;
+  const pitch = 0.45 + Math.sin(t * 0.29) * 0.025;
+  const cyw = Math.cos(yaw), syw = Math.sin(yaw);
+  const cp = Math.cos(pitch), spn = Math.sin(pitch);
+
+  let _px = 0, _py = 0;
+  const proj3 = (x, y, z) => {
+    const x1 = x * cyw + z * syw;
+    const z1 = -x * syw + z * cyw;
+    const y2 = y * cp - z1 * spn;
+    const z2 = y * spn + z1 * cp;
+    const sc = (4.2 / Math.max(0.9, 4.2 - z2 * 0.54)) * S;
+    _px = cx + x1 * sc;
+    _py = cy - y2 * sc;
+  };
+
+  const nArena = Math.round(N * 0.43);
+  const nMoon = Math.round(N * 0.24);
+  const nBlade = Math.round(N * 0.08);
+  const nSlash = Math.round(N * 0.14);
+  const nFx = Math.max(64, N - nArena - nMoon - nBlade - nSlash);
+
+  // 1. Project precomputed 3D circular ritual arena, rune track, octagram sigil & monoliths
+  const arLen = BC_ARENA_3D.length;
+  for (let i = 0; i < arLen; i++) {
+    const sg = BC_ARENA_3D[i];
+    const dst = _bcSegBuf[i];
+    proj3(sg[0], sg[1], sg[2]);
+    dst[0] = _px; dst[1] = _py;
+    proj3(sg[3], sg[4], sg[5]);
+    dst[2] = _px; dst[3] = _py;
+    dst[4] = sg[6]; dst[5] = sg[7];
+  }
+  let s = traceInto(_bcSegBuf, nArena, 0);
+
+  // 2. Overhanging 3D Eclipsed Blood Crescent Moon
+  const { mx, my, mz, R1, R2, ox, oy, alpha, thCusp, phCusp, span1, span2 } = BC_MOON;
+  const moonBob = Math.sin(t * 0.72) * 0.012;
+  const nInnerRim = Math.round(nMoon * 0.33);
+  const nOuterRim = Math.round(nMoon * 0.26);
+  const nBody = Math.round(nMoon * 0.29);
+  const nCorona = nMoon - nInnerRim - nOuterRim - nBody;
+
+  // Blazing #ff5a1f inner blood-eclipse terminator arc from horn to horn
+  for (let i = 0; i < nInnerRim && s < N; i++) {
+    const u = i / Math.max(1, nInnerRim - 1);
+    const a2 = alpha + phCusp + u * span2;
+    const lx = ox + Math.cos(a2) * R2;
+    const ly = oy + Math.sin(a2) * R2;
+    const dz = Math.sqrt(Math.max(0, R1 * R1 - lx * lx - ly * ly)) * 0.42;
+    proj3(mx + lx, my + moonBob + ly, mz + dz);
+    SX[s] = _px; SY[s] = _py; SA[s] = 1.0; SC[s] = 1; s++;
+  }
+
+  // Crisp outer lunar limb (bone-white belly tapering into blazing #ff5a1f crescent horns)
+  for (let i = 0; i < nOuterRim && s < N; i++) {
+    const u = i / Math.max(1, nOuterRim - 1);
+    const a1 = alpha + thCusp + u * span1;
+    const lx = Math.cos(a1) * R1;
+    const ly = Math.sin(a1) * R1;
+    const hornTip = u < 0.15 || u > 0.85 ? 1 : 0;
+    proj3(mx + lx, my + moonBob + ly, mz);
+    SX[s] = _px; SY[s] = _py; SA[s] = 0.98; SC[s] = hornTip; s++;
+  }
+
+  // Volumetric 3D spherical crescent surface contour ribs
+  for (let i = 0; i < nBody && s < N; i++) {
+    const u = (i + 0.5) / Math.max(1, nBody);
+    // Bias density slightly toward the sculpted crescent belly while still reaching both horns
+    const a1 = alpha + thCusp + u * span1;
+    const a2 = alpha + phCusp + u * span2;
+    const outX = Math.cos(a1) * R1, outY = Math.sin(a1) * R1;
+    const inX = ox + Math.cos(a2) * R2, inY = oy + Math.sin(a2) * R2;
+    const w = 0.12 + 0.78 * (((i * 7) % 11) / 10);
+    const lx = lerp(inX, outX, w);
+    const ly = lerp(inY, outY, w);
+    const dz = Math.sqrt(Math.max(0, R1 * R1 - lx * lx - ly * ly)) * 0.48;
+    const penumbra = w < 0.30 ? 1 : 0;
+    proj3(mx + lx, my + moonBob + ly, mz + dz);
+    SX[s] = _px; SY[s] = _py; SA[s] = penumbra ? 0.88 : 0.62; SC[s] = penumbra; s++;
+  }
+
+  // Whisper-faint occulted dark-limb silhouette + rising blood-eclipse ember motes
+  const nOccLimb = Math.round(nCorona * 0.58);
+  const nEmbers = nCorona - nOccLimb;
+  const darkSpan = 2 * thCusp;
+  for (let i = 0; i < nOccLimb && s < N; i++) {
+    const u = (i + 0.5) / Math.max(1, nOccLimb);
+    const aDark = alpha - thCusp + u * darkSpan;
+    proj3(mx + Math.cos(aDark) * R1, my + moonBob + Math.sin(aDark) * R1, mz - 0.02);
+    SX[s] = _px; SY[s] = _py; SA[s] = 0.19; SC[s] = 0; s++;
+  }
+  for (let i = 0; i < nEmbers && s < N; i++) {
+    const h = Math.imul(i + 31, 0x7feb352d) >>> 0;
+    const rise = (((h & 1023) / 1023) + t * (0.14 + ((h >>> 10) & 3) * 0.03)) % 1;
+    const angE = ((h >>> 14) / 262144) * TAU + t * 0.18;
+    const radE = lerp(0.54, 0.28, rise);
+    const ex = lerp(0, mx, rise * 0.72) + Math.cos(angE) * radE;
+    const ez = lerp(0, mz, rise * 0.72) + Math.sin(angE) * radE * 0.65;
+    const ey = lerp(-0.30, my - 0.16, rise);
+    proj3(ex, ey, ez);
+    SX[s] = _px; SY[s] = _py; SA[s] = 0.78 * Math.sin(rise * Math.PI); SC[s] = 1; s++;
+  }
+
+  // 3. Curved 3D Katana / Crescent Blade at Center Duelist Locus
+  const bAng = bcState.bladeAng;
+  const sTilt = bcState.slashTilt;
+  const dirS = bcState.slashDir;
+  const slashPlaneY = (ang, rad) => -0.17 + Math.sin(ang - bcState.slashStart) * sTilt * rad;
+
+  const cB = Math.cos(bAng), sB = Math.sin(bAng);
+  const tBx = -sB * dirS, tBz = cB * dirS; // cutting direction tangent
+  const pivR = 0.09, tipR = 0.57;
+
+  const nEdge = Math.round(nBlade * 0.36);
+  const nSpine = Math.round(nBlade * 0.24);
+  const nFuller = Math.round(nBlade * 0.22);
+  const nHilt = nBlade - nEdge - nSpine - nFuller;
+
+  // Curved honed steel cutting edge (ha) with authentic sori camber
+  for (let i = 0; i < nEdge && s < N; i++) {
+    const f = i / Math.max(1, nEdge - 1);
+    const r = lerp(pivR, tipR, f);
+    const sori = 0.058 * f * f;
+    const wx = cB * r + tBx * (0.014 + sori);
+    const wz = sB * r + tBz * (0.014 + sori);
+    proj3(wx, slashPlaneY(bAng, r), wz);
+    SX[s] = _px; SY[s] = _py; SA[s] = 1.0; SC[s] = 0; s++;
+  }
+  // Curved spine (mune) meeting the edge at kissaki tip
+  for (let i = 0; i < nSpine && s < N; i++) {
+    const f = i / Math.max(1, nSpine - 1);
+    const r = lerp(pivR, tipR, f);
+    const taper = f > 0.86 ? (1 - (f - 0.86) / 0.14) : 1;
+    const sori = 0.058 * f * f - 0.016 * taper;
+    const wx = cB * r + tBx * sori;
+    const wz = sB * r + tBz * sori;
+    proj3(wx, slashPlaneY(bAng, r) + 0.005, wz);
+    SX[s] = _px; SY[s] = _py; SA[s] = 0.84; SC[s] = 0; s++;
+  }
+  // Glowing #ff5a1f blood-infused blade fuller (bo-hi)
+  for (let i = 0; i < nFuller && s < N; i++) {
+    const f = (i + 0.5) / Math.max(1, nFuller) * 0.90;
+    const r = lerp(pivR + 0.02, tipR, f);
+    const sori = 0.058 * f * f + 0.004;
+    proj3(cB * r + tBx * sori, slashPlaneY(bAng, r) + 0.002, sB * r + tBz * sori);
+    SX[s] = _px; SY[s] = _py; SA[s] = 1.0; SC[s] = 1; s++;
+  }
+  // Circular tsuba handguard + two-handed wrapped tsuka hilt
+  const nTsuba = Math.round(nHilt * 0.48);
+  const nGrip = nHilt - nTsuba;
+  const gY = slashPlaneY(bAng, pivR);
+  for (let i = 0; i < nTsuba && s < N; i++) {
+    const th = (i / Math.max(1, nTsuba)) * TAU;
+    const gx = cB * pivR + tBx * Math.cos(th) * 0.038;
+    const gz = sB * pivR + tBz * Math.cos(th) * 0.038;
+    const gy = gY + Math.sin(th) * 0.038;
+    proj3(gx, gy, gz);
+    SX[s] = _px; SY[s] = _py; SA[s] = 0.96; SC[s] = 1; s++;
+  }
+  for (let i = 0; i < nGrip && s < N; i++) {
+    const f = (i + 0.5) / Math.max(1, nGrip);
+    const r = lerp(pivR, -0.075, f);
+    proj3(cB * r, slashPlaneY(bAng, r), sB * r);
+    SX[s] = _px; SY[s] = _py; SA[s] = 0.90; SC[s] = f > 0.86 ? 1 : 0; s++;
+  }
+
+  // 4. Live #ff5a1f Blood Sweep Crescent Slash Arc
+  const headAng = bcState.bladeAng;
+  const rawSpan = headAng - bcState.slashStart;
+  const activeSpan = Math.abs(rawSpan) < 0.35 ? bcState.slashDir * 1.65 : rawSpan;
+  const tailAng = headAng - activeSpan;
+  const fade = bcState.slashFade;
+
+  const nArcRim = Math.round(nSlash * 0.38);
+  const nArcRibs = Math.round(nSlash * 0.46);
+  const nArcSparks = nSlash - nArcRim - nArcRibs;
+
+  // Razor-sharp outer crescent slash cutting edge
+  for (let i = 0; i < nArcRim && s < N; i++) {
+    const u = i / Math.max(1, nArcRim - 1); // 0 = trailing tail -> 1 = leading katana tip
+    const ang = lerp(tailAng, headAng, u);
+    const rOutS = 0.575 - (1 - u) * 0.055;
+    const al = clamp((0.28 + 0.72 * Math.pow(u, 0.55)) * fade, 0.20, 1.0);
+    proj3(Math.cos(ang) * rOutS, slashPlaneY(ang, rOutS), Math.sin(ang) * rOutS);
+    // Searing white-hot flash at the very leading edge (u > 0.91), blazing #ff5a1f across the blood crescent
+    SX[s] = _px; SY[s] = _py; SA[s] = al; SC[s] = u > 0.91 && bcState.slashProg < 0.95 ? 0 : 1; s++;
+  }
+
+  // Multi-filament crescent-tapered blood ribbon body (tapers to needle cusps at u=0 and u=1)
+  const nLanes = 5;
+  for (let i = 0; i < nArcRibs && s < N; i++) {
+    const lane = i % nLanes;
+    const rank = (i / nLanes) | 0;
+    const perLane = Math.max(1, Math.ceil(nArcRibs / nLanes));
+    const u = (rank + 0.5) / perLane;
+    const ang = lerp(tailAng, headAng, u);
+    const crescentWidth = 0.19 * Math.sin(Math.pow(u, 0.72) * Math.PI);
+    const rOutS = 0.572 - (1 - u) * 0.055;
+    const v = (lane + 1) / (nLanes + 1);
+    const rad = rOutS - v * crescentWidth;
+    const al = clamp((0.22 + 0.72 * u) * (1.05 - v * 0.42) * fade, 0.18, 0.98);
+    proj3(Math.cos(ang) * rad, slashPlaneY(ang, rad), Math.sin(ang) * rad);
+    SX[s] = _px; SY[s] = _py; SA[s] = al; SC[s] = 1; s++;
+  }
+
+  // Centrifugal #ff5a1f blood-ember droplets peeling off the outer slash wake
+  for (let i = 0; i < nArcSparks && s < N; i++) {
+    const u = (i + 0.5) / Math.max(1, nArcSparks) * 0.88;
+    const ang = lerp(tailAng, headAng, u);
+    const fling = 0.025 + ((i * 5) % 9) * 0.011 + (1 - u) * 0.045;
+    const rad = 0.575 + fling;
+    proj3(Math.cos(ang) * rad, slashPlaneY(ang, rad) + ((i & 1) ? 0.014 : -0.014), Math.sin(ang) * rad);
+    SX[s] = _px; SY[s] = _py; SA[s] = clamp(0.75 * fade * (0.35 + 0.65 * u), 0.18, 0.92); SC[s] = 1; s++;
+  }
+
+  // 5. Incoming Phantom Orbs (bone-white w/ comet tails) + Expanding #ff5a1f Parry Shockwave Rings
+  const nOrbsTotal = Math.round(nFx * 0.46);
+  const nParryTotal = nFx - nOrbsTotal;
+  const perOrb = Math.max(8, Math.floor(nOrbsTotal / BC_ORB_N));
+
+  for (let oi = 0; oi < BC_ORB_N; oi++) {
+    const o = bcState.orbs[oi];
+    const cnt = oi === BC_ORB_N - 1 ? (nOrbsTotal - perOrb * (BC_ORB_N - 1)) : perOrb;
+    const oxW = Math.cos(o.ang) * o.r;
+    const ozW = Math.sin(o.ang) * o.r;
+    const oyW = -0.18 + o.yOff;
+    const isDeflected = o.state === 1 ? 1 : 0;
+    // Unit velocity direction for streaming phantom wisp tail
+    const vxO = Math.cos(o.ang) * o.vr - Math.sin(o.ang) * o.r * o.spin;
+    const vzO = Math.sin(o.ang) * o.vr + Math.cos(o.ang) * o.r * o.spin;
+    const vMag = Math.max(0.01, Math.hypot(vxO, vzO));
+    const txO = -vxO / vMag, tzO = -vzO / vMag;
+
+    const nCore = Math.round(cnt * 0.58);
+    const nTail = cnt - nCore;
+    for (let j = 0; j < nCore && s < N; j++) {
+      const u = (j + 0.5) / Math.max(1, nCore);
+      const ySph = 1 - 2 * u;
+      const rSph = Math.sqrt(Math.max(0, 1 - ySph * ySph)) * 0.036;
+      const th = j * 2.39996323 + t * 3.2;
+      proj3(oxW + Math.cos(th) * rSph, oyW + ySph * 0.036, ozW + Math.sin(th) * rSph);
+      SX[s] = _px; SY[s] = _py; SA[s] = isDeflected ? 1.0 : 0.95; SC[s] = isDeflected; s++;
+    }
+    for (let j = 0; j < nTail && s < N; j++) {
+      const f = (j + 0.5) / Math.max(1, nTail);
+      const dTail = 0.03 + f * (isDeflected ? 0.16 : 0.11);
+      const spread = ((j & 1) ? 1 : -1) * 0.012 * (1 - f * 0.5);
+      proj3(oxW + txO * dTail - tzO * spread, oyW, ozW + tzO * dTail + txO * spread);
+      SX[s] = _px; SY[s] = _py; SA[s] = (1 - f * 0.72) * 0.82; SC[s] = isDeflected; s++;
+    }
+  }
+
+  // Expanding 3D #ff5a1f Parry Shockwave Rings (idle slots rest seamlessly as inner sanctuary blood-runes)
+  const perParry = Math.max(12, Math.floor(nParryTotal / BC_PARRY_N));
+  for (let pi = 0; pi < BC_PARRY_N; pi++) {
+    const p = bcState.parries[pi];
+    const cnt = pi === BC_PARRY_N - 1 ? (N - s) : perParry;
+    if (p.life > 0.02) {
+      const nRingP = Math.round(cnt * 0.78);
+      const nSparksP = cnt - nRingP;
+      const alP = clamp(p.life * 1.25, 0.24, 1.0);
+      for (let j = 0; j < nRingP && s < N; j++) {
+        const th = (j / Math.max(1, nRingP)) * TAU;
+        const rad = p.r * ((j & 1) ? 1.0 : 0.76);
+        const dx = Math.cos(th) * rad;
+        const dz = Math.sin(th) * rad;
+        const dy = Math.sin(th - p.ang) * rad * (0.55 + Math.abs(p.tilt));
+        proj3(p.x + dx, p.y + dy, p.z + dz);
+        SX[s] = _px; SY[s] = _py; SA[s] = (j & 1) ? alP : alP * 0.78; SC[s] = 1; s++;
+      }
+      for (let j = 0; j < nSparksP && s < N; j++) {
+        const ray = j & 3;
+        const f = ((j >> 2) + 0.5) / Math.max(1, Math.ceil(nSparksP * 0.25));
+        const rayAng = p.ang + (ray - 1.5) * 0.58;
+        const dRay = p.r * (0.85 + f * 0.65);
+        proj3(p.x + Math.cos(rayAng) * dRay, p.y + (ray - 1.5) * 0.022 * dRay * 4, p.z + Math.sin(rayAng) * dRay);
+        SX[s] = _px; SY[s] = _py; SA[s] = alP * (1 - f * 0.45); SC[s] = j % 5 === 0 ? 0 : 1; s++;
+      }
+    } else {
+      // Dormant parry particles orbit the inner ritual sanctuary circle as #ff5a1f blood-seal nodes
+      const baseA = (pi / BC_PARRY_N) * TAU + t * 0.35;
+      for (let j = 0; j < cnt && s < N; j++) {
+        const a = baseA + (j / Math.max(1, cnt)) * (TAU / BC_PARRY_N);
+        proj3(Math.cos(a) * 0.25, -0.348, Math.sin(a) * 0.25);
+        SX[s] = _px; SY[s] = _py; SA[s] = 0.56; SC[s] = (j & 3) === 0 ? 1 : 0; s++;
+      }
+    }
+  }
+  fillRemainder(s);
+}
+
+// ---------------------------------------------------------------------------
 // 9. PROJECT 4 · sphaera (sphaera.senkrov.com)
 // UI-free futuristic/steampunk planetary armillary orrery & orbital constellation:
 // 3D Earth w/ crisp continent coastlines, double atmospheric limb, north aurora oval,
@@ -3923,9 +4475,10 @@ function realmSlots(t) {
 }
 
 const SCENE_BUILDERS = {
-  sand: sandSlots,
   arcade: arcadeSlots,
+  sand: sandSlots,
   town: townSlots,
+  'blood-crescent': bloodCrescentSlots,
   globe: globeSlots,
   realm: realmSlots,
 };
@@ -5191,6 +5744,7 @@ function step(t, dt, allowVideoSample = true) {
     const activeScene = act > 0 && activeProjects[act - 1] ? activeProjects[act - 1].scene : '';
     if (activeScene === 'sand') stepSand(dt, true);
     else if (activeScene === 'arcade') stepArcade(dt);
+    else if (activeScene === 'blood-crescent') stepBloodCrescent(dt);
   }
 
   computeSlots(t, dt);

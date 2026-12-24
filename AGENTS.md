@@ -5,7 +5,7 @@
 ## Layout
 
 - `public/index.html`, `public/styles.css`, `public/favicon.svg`, `public/_headers` — homepage shell and security/cache headers.
-- `public/js/app.js` — WebGL-instanced 3D micro-sphere nanobot swarm (10 geometric/floral idle sculptures, fluid hydrodynamic cursor bow-wave & eddies, declarative `PROJECTS` showcase rail for `sand is cool` at `sand.senkrov.com`, `arcade` at `arcade.senkrov.com`, and `trade frontier` at `tf.senkrov.com`, plus dev-only `/tv` cinema console).
+- `public/js/app.js` — WebGL-instanced 3D micro-sphere nanobot swarm (10 geometric/floral idle sculptures, fluid hydrodynamic cursor bow-wave & eddies, declarative `PROJECTS` showcase rail for `arcade` at `arcade.senkrov.com`, `sand is cool` at `sand.senkrov.com`, `trade frontier` at `tf.senkrov.com`, and `blood crescent` at `bc.senkrov.com`, plus dev-only `/tv` cinema console).
 - `public/js/episodes.js` — Golden Age Looney Tunes episode catalog for dev-only `/tv` mode (`/media/looney-tunes/<slug>.mp4`).
 - `worker.js`, `wrangler.jsonc` — Cloudflare Worker gatekeeper for `/tv` and `/media/*` plus zero-buffering `FixedLengthStream` HTTP Range (`206 Partial Content`) `.mp4` streaming in local/Tailscale dev.
 

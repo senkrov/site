@@ -139,8 +139,8 @@ body {
   flex-direction: column;
   justify-content: center;
   align-items: flex-end;
-  gap: clamp(8px, 1.7vh, 22px);
-  padding: 7vh clamp(20px, 4.2vw, 72px);
+  gap: clamp(6px, 1.45vh, 20px);
+  padding: 6vh clamp(20px, 4.2vw, 72px);
   pointer-events: none;
   transition: opacity 0.36s ease, transform 0.42s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -957,11 +957,11 @@ body.tv-mode .index a {
   .index {
     justify-content: flex-end;
     gap: 2px;
-    padding: 46vh 20px max(20px, env(safe-area-inset-bottom));
+    padding: 44vh 20px max(18px, env(safe-area-inset-bottom));
   }
-  .index a { width: 100%; padding: 0.44em 0 0.48em; gap: 0.42em; }
+  .index a { width: 100%; padding: 0.36em 0 0.40em; gap: 0.38em; }
   .index a:hover .t, .index a:hover .m, .index a.on .t, .index a.on .m { transform: none; }
-  .t { font-size: clamp(26px, 8.5vw, 50px); }
+  .t { font-size: clamp(25px, 8.1vw, 46px); }
   .m { font-size: 10.5px; }
   .tv-btn { padding: 7px 2px; font-size: 10.5px; }
   .ph-notes { display: none; }
