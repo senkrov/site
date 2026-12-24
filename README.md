@@ -2,6 +2,8 @@
 
 **nev senkrov** — zero-dependency personal homepage and flagship project showcase at [senkrov.com](https://senkrov.com), featuring an interactive WebGL nanobot swarm and linking to live flagship projects:
 
+- **sand-is-cool** — [sand-is-cool.senkrov.com](https://sand-is-cool.senkrov.com)
+- **pinball wizard** — [pw.senkrov.com](https://pw.senkrov.com)
 - **trade frontier** — [tf.senkrov.com](https://tf.senkrov.com)
 
 Built with plain HTML, CSS, and vanilla ES modules (`public/`) on Cloudflare Workers Static Assets (`worker.js` + `wrangler.jsonc`) with zero npm dependencies and zero build step.

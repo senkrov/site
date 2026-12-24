@@ -8,8 +8,8 @@ import { CHARACTER_TAGS, EPISODES } from './episodes.js';
 // Declarative homepage project showcase.
 // Uncomment any inactive line below to re-enable its link and live 3D nanobot diorama:
 export const PROJECTS = [
-  // { id: 'sand-is-cool', title: 'sand-is-cool', host: 'sand-is-cool.senkrov.com', url: 'https://sand-is-cool.senkrov.com', scene: 'sand', active: true },
-  // { id: 'pinball-wizard', title: 'pinball wizard', host: 'pw.senkrov.com', url: 'https://pw.senkrov.com', scene: 'pinball', active: true },
+  { id: 'sand-is-cool', title: 'sand-is-cool', host: 'sand-is-cool.senkrov.com', url: 'https://sand-is-cool.senkrov.com', scene: 'sand', active: true },
+  { id: 'pinball-wizard', title: 'pinball wizard', host: 'pw.senkrov.com', url: 'https://pw.senkrov.com', scene: 'pinball', active: true },
   { id: 'trade-frontier', title: 'trade frontier', host: 'tf.senkrov.com', url: 'https://tf.senkrov.com', scene: 'town', active: true },
   // { id: 'sphaera', title: 'sphaera', host: 'sphaera.senkrov.com', url: 'https://sphaera.senkrov.com', scene: 'globe', active: true },
   // { id: 'realm-of-carbon', title: 'realm of carbon', host: 'roc.senkrov.com', url: 'https://roc.senkrov.com', scene: 'realm', active: true },
