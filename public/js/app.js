@@ -1,9 +1,8 @@
-// nev senkrov — nanobots v2 + looney tunes nanobot theater (dev-gated).
+// nev senkrov — 3D WebGL nanobot showcase + categorized Rick & Morty commercials archive (/tv).
 // Thousands of autonomous physical nanobots form 10 living 3D geometric & floral sculptures
-// at rest, flying in curved flocking streams to assemble each project's live 3D world on hover
-// — and in dev TV mode, constructing the panoramic 16:9 Looney Tunes cinema & tuner console.
+// at rest, flying in curved flocking streams to assemble each project's live 3D world on hover.
 
-import { CHARACTER_TAGS, EPISODES } from './episodes.js';
+import { COMMERCIAL_CATEGORIES, COMMERCIALS } from './episodes.js';
 
 // Declarative homepage project showcase.
 // Uncomment any inactive line below to re-enable its link and live 3D nanobot diorama:
@@ -18,16 +17,8 @@ export const PROJECTS = [
 
 const activeProjects = PROJECTS.filter((p) => p.active !== false);
 
-// Gate TV mode strictly to local / Tailscale dev hosts (hidden on live senkrov.com)
-const IS_DEV_HOST =
-  location.hostname === '100.105.199.120' ||
-  location.hostname === 'localhost' ||
-  location.hostname === '127.0.0.1';
-
 const cv = document.getElementById('bots');
 const nav = document.querySelector('.index');
-const pageTabs = document.getElementById('page-tabs');
-if (pageTabs) pageTabs.hidden = !IS_DEV_HOST;
 
 // Render active projects into .index so static HTML & dynamic catalog stay in lockstep
 if (nav && activeProjects.length > 0) {
@@ -53,97 +44,26 @@ if (nav && activeProjects.length > 0) {
 const rows = [...document.querySelectorAll('.index a')];
 const brand = document.getElementById('brand');
 const tabs = [...document.querySelectorAll('.tab[data-page]')];
-const tvStage = document.getElementById('tv-stage');
+
+const tvView = document.getElementById('tv-view');
+const tvCats = document.getElementById('tv-cats');
 const tvScreen = document.getElementById('tv-screen');
 const tvVideo = document.getElementById('tv-video');
-const tvPlaceholder = document.getElementById('tv-placeholder');
-const phKicker = document.getElementById('ph-kicker');
-const phStatus = document.getElementById('ph-status');
-const phTitle = document.getElementById('ph-title');
-const phCast = document.getElementById('ph-cast');
-const phNotes = document.getElementById('ph-notes');
-const phPath = document.getElementById('ph-path');
-const phRetry = document.getElementById('ph-retry');
-const tvResume = document.getElementById('tv-resume');
-const tvResumeLabel = document.getElementById('tv-resume-label');
-const tvRestart = document.getElementById('tv-restart');
-
-const tvDeck = document.getElementById('tv-deck');
-const tvTowerL = document.getElementById('tv-tower-l');
-const tvTowerR = document.getElementById('tv-tower-r');
-const tvScrubHit = document.getElementById('tv-scrub-hit');
-const tvMatrix = document.getElementById('tv-matrix');
-const tvVernier = document.getElementById('tv-vernier');
-const tvVLeft = document.getElementById('tv-v-left');
-const tvVRight = document.getElementById('tv-v-right');
-const tvFreqLive = document.getElementById('tv-freq-live');
-const tvBar = document.getElementById('tv-bar');
+const tvStatic = document.getElementById('tv-static');
+const tvNowCh = document.getElementById('tv-now-ch');
+const tvNowTitle = document.getElementById('tv-now-title');
+const tvNowEp = document.getElementById('tv-now-ep');
+const tvNowCat = document.getElementById('tv-now-cat');
 const tvPrev = document.getElementById('tv-prev');
-const tvChan = document.getElementById('tv-chan');
+const tvPlay = document.getElementById('tv-play');
 const tvNext = document.getElementById('tv-next');
-const tvPickerBtn = document.getElementById('tv-picker-btn');
+const tvTime = document.getElementById('tv-time');
 const tvAutoNext = document.getElementById('tv-autonext');
-const tvRand = document.getElementById('tv-rand');
 const tvMute = document.getElementById('tv-mute');
 const tvFull = document.getElementById('tv-full');
-
-const tvDrawer = document.getElementById('tv-drawer');
-const drawerCount = document.getElementById('drawer-count');
-const drawerClose = document.getElementById('drawer-close');
-const drawerSearch = document.getElementById('drawer-search');
-const drawerReset = document.getElementById('drawer-reset');
-const drawerTags = document.getElementById('drawer-tags');
-const drawerList = document.getElementById('drawer-list');
-
-// Map Looney Tunes episode catalog onto the nanobot shortwave spectrum bands
-const CLIPS = EPISODES;
-
-const CH_SIG = EPISODES.map((ep, i) => {
-  const dur = Math.max(60, ep.runtimeSec || 415);
-  // Sculpted normalized height envelope across the 24 shorts (1938..1958, 374s..449s)
-  const spanNorm = (dur - 365) / 90;
-  const waveNorm = 0.5 + 0.5 * Math.sin(i * 1.37 + (ep.year - 1938) * 0.31);
-  const durNorm = Math.min(0.92, Math.max(0.36, 0.38 + 0.32 * spanNorm + 0.22 * waveNorm));
-  return {
-    dur,
-    durNorm,
-    year: ep.year,
-    mode: i % 3,
-    freqA: 1.7 + ((i * 7 + (ep.year % 11)) % 9) * 0.38,
-    freqB: 2.2 + ((i * 11 + Math.round(dur)) % 7) * 0.34,
-    spd: 1.42 + ((i * 5) % 8) * 0.22,
-    lissA: 1 + (i % 3),
-    lissB: 2 + ((i + 1) % 3),
-    phase: (i * 1.93) % (Math.PI * 2),
-  };
-});
-
-// Build 24 accessible episode band buttons (01..24)
-const chBtns = [];
-if (tvMatrix) {
-  const frag = document.createDocumentFragment();
-  for (let i = 0; i < CLIPS.length; i++) {
-    const ep = EPISODES[i];
-    const num = ep.num;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    let cls = 'ch-cell';
-    if (i === 0) cls += ' on';
-    if (i % 4 === 0) cls += ' tick-maj';
-    if (i === 1) cls += ' tick-mute';
-    btn.className = cls;
-    btn.dataset.ch = String(i);
-    btn.setAttribute('aria-label', `episode ${num}: ${ep.title} (${ep.year})`);
-    btn.setAttribute('aria-pressed', i === 0 ? 'true' : 'false');
-    const lbl = document.createElement('span');
-    lbl.className = 'ch-num';
-    lbl.textContent = num;
-    btn.appendChild(lbl);
-    frag.appendChild(btn);
-    chBtns.push(btn);
-  }
-  tvMatrix.appendChild(frag);
-}
+const tvListLabel = document.getElementById('tv-list-label');
+const tvListCount = document.getElementById('tv-list-count');
+const tvList = document.getElementById('tv-list');
 
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = reduceMQ.matches;
@@ -402,21 +322,7 @@ let gCnt = new Float32Array(1), gVx = new Float32Array(1), gVy = new Float32Arra
 let W = 0, H = 0, DPR = 1;
 const G = {
   cx: 0, cy: 0, S: 1, mobile: false, f0: 1e9, f1: 1e9, fy0: 1e9, fy1: 1e9,
-  page: 'projects',
-  tv: {
-    x: 0, y: 0, w: 320, h: 180, cx: 160, cy: 90,
-    towerGap: 28, towerW: 140,
-    scrubberY: 220,
-    matX: 0, matY: 250, matW: 300, matH: 180, cols: CLIPS.length, rows: 1,
-    vernierY: 438, barY: 460,
-    cells: Array.from({ length: CLIPS.length }, () => ({ x: 0, y: 0, w: 32, h: 160, cx: 16, cy: 80, col: 0, row: 0 })),
-    mobile: false,
-    open: 0, lit: false, timer: 0, startMs: 0, flash: 0,
-    scanFlash: 0, surge: -1, clipProg: 0, elapsed: 0, clipDur: 2.7,
-    rmsL: 0.22, rmsR: 0.22,
-    carrX: 0, carrV: 0, carrReady: false,
-    scrubX: 0,
-  },
+  page: 'home',
 };
 
 function syncFade() {
@@ -433,184 +339,31 @@ function layout() {
   cv.width = Math.round(W * DPR);
   cv.height = Math.round(H * DPR);
   G.mobile = W < 760 || W / H < 0.9;
-  const shiftX = !G.mobile && document.body.classList.contains('tv-mode') ? 24 : 0;
-  let left = W;
-  for (const a of rows) left = Math.min(left, a.querySelector('.t').getBoundingClientRect().left - shiftX);
-  if (G.mobile) {
-    const top = clamp(rows[0].getBoundingClientRect().top, H * 0.34, H * 0.62);
+  const inTvDom = document.body.classList.contains('tv-mode');
+  if (inTvDom) {
     G.cx = W * 0.5;
-    G.cy = top * 0.5;
-    G.S = Math.min(W * 0.43, top * 0.43);
-    G.f0 = G.f1 = 1e9;
-    G.fy0 = top - 56;
-    G.fy1 = top + 60;
-  } else {
-    G.fy0 = G.fy1 = 1e9;
-    G.cx = left * 0.5;
     G.cy = H * 0.5;
-    G.S = Math.min(H * 0.41, left * 0.39);
-    G.f0 = left - 44;
-    G.f1 = left + 180;
-  }
-
-  // Panoramic Upper Cinema + Twin Telemetry Towers + Full-Width 33-Band Shortwave SDR Console
-  const tvMob = W < 820 || W / H < 0.95;
-  G.tv.mobile = tvMob;
-  const matCols = CLIPS.length;
-  const matRows = 1;
-  let vx0, vy0, vw, vh, towerGap, towerW, scrubberY, matX, matY, matW, matH, vernierY, barY;
-
-  if (!tvMob) {
-    const padX = clamp(Math.round(W * 0.045), 36, 72);
-    const topPad = clamp(Math.round(H * 0.090), 72, 98);
-    const botPad = clamp(Math.round(H * 0.036), 24, 42);
-    const usableH = Math.max(440, H - topPad - botPad);
-
-    matW = Math.max(660, W - padX * 2);
-    matX = Math.round((W - matW) * 0.5);
-
-    const vernierGap = 13, vernierH = 13, barGap = 8, barH = 28;
-    const lowerFootH = vernierGap + vernierH + barGap + barH;
-    const headGap = 28;
-    matH = clamp(Math.round(usableH * 0.215), 124, 204);
-    const hornH = clamp(Math.round(usableH * 0.112), 66, 106);
-
-    towerGap = clamp(Math.round(W * 0.022), 20, 36);
-    const minTowerW = clamp(Math.round(W * 0.095), 92, 168);
-    const monMaxW = Math.max(320, matW - 2 * (minTowerW + towerGap + 8));
-    const monMaxH = Math.max(190, usableH - hornH - headGap - matH - lowerFootH);
-
-    vw = Math.max(280, Math.floor(Math.min(monMaxW, monMaxH * (16 / 9))));
-    if (vw & 1) vw--;
-    vh = Math.round(vw * (9 / 16));
-
-    const stackH = vh + hornH + headGap + matH + lowerFootH;
-    vx0 = Math.round((W - vw) * 0.5);
-    vy0 = Math.round(topPad + Math.max(0, (usableH - stackH) * 0.48));
-    scrubberY = vy0 + vh + hornH;
-    matY = scrubberY + headGap;
-    vernierY = matY + matH + vernierGap;
-    barY = vernierY + vernierH + barGap;
-
-    const wingAvail = Math.max(84, vx0 - matX - towerGap);
-    towerW = clamp(Math.round(wingAvail * 0.78), 84, 184);
+    G.S = Math.min(W, H) * 0.39;
+    G.f0 = G.f1 = G.fy0 = G.fy1 = 1e9;
   } else {
-    const padX = clamp(Math.round(W * 0.04), 14, 28);
-    const topSafe = 64, botSafe = 16;
-    const availTotal = Math.max(430, H - topSafe - botSafe);
-
-    matW = Math.max(260, W - padX * 2);
-    matX = Math.round((W - matW) * 0.5);
-
-    towerGap = 8;
-    towerW = clamp(Math.round(W * 0.056), 18, 30);
-    const monMaxW = Math.max(196, matW - 2 * (towerW + towerGap));
-    const monMaxH = Math.floor(availTotal * 0.28);
-
-    vw = Math.max(192, Math.floor(Math.min(monMaxW, monMaxH * (16 / 9))));
-    if (vw & 1) vw--;
-    vh = Math.round(vw * (9 / 16));
-
-    const vernierGap = 12, vernierH = 12, barGap = 8, barH = 58;
-    const lowerFootH = vernierGap + vernierH + barGap + barH;
-    const headGap = 26;
-    const hornH = clamp(Math.round(availTotal * 0.108), 52, 86);
-    matH = clamp(Math.round(availTotal - vh - hornH - headGap - lowerFootH - 16), 124, 206);
-
-    const stackH = vh + hornH + headGap + matH + lowerFootH;
-    vx0 = Math.round((W - vw) * 0.5);
-    vy0 = topSafe + Math.max(10, Math.round((availTotal - stackH) * 0.42));
-    scrubberY = vy0 + vh + hornH;
-    matY = scrubberY + headGap;
-    vernierY = matY + matH + vernierGap;
-    barY = vernierY + vernierH + barGap;
-  }
-
-  G.tv.x = vx0;
-  G.tv.y = vy0;
-  G.tv.w = vw;
-  G.tv.h = vh;
-  G.tv.cx = vx0 + vw * 0.5;
-  G.tv.cy = vy0 + vh * 0.5;
-  G.tv.towerGap = towerGap;
-  G.tv.towerW = towerW;
-  G.tv.scrubberY = scrubberY;
-  G.tv.matX = matX;
-  G.tv.matY = matY;
-  G.tv.matW = matW;
-  G.tv.matH = matH;
-  G.tv.vernierY = vernierY;
-  G.tv.barY = barY;
-  G.tv.cols = matCols;
-  G.tv.rows = matRows;
-
-  const gapX = tvMob ? 1.5 : clamp((matW / matCols) * 0.14, 3.5, 6.5);
-  const cellW = (matW - gapX * (matCols - 1)) / matCols;
-  const cellH = matH;
-  for (let i = 0; i < CLIPS.length; i++) {
-    const cx0 = matX + i * (cellW + gapX);
-    const cy0 = matY;
-    const c = G.tv.cells[i];
-    c.x = cx0;
-    c.y = cy0;
-    c.w = cellW;
-    c.h = cellH;
-    c.cx = cx0 + cellW * 0.5;
-    c.cy = cy0 + cellH * 0.5;
-    c.col = i;
-    c.row = 0;
-    const btn = chBtns[i];
-    if (btn) {
-      const hitPad = i === 0 || i === CLIPS.length - 1 ? 0 : gapX * 0.5;
-      const bx = cx0 - matX - (i > 0 ? gapX * 0.5 : 0);
-      const bw = cellW + (i > 0 ? gapX * 0.5 : 0) + (i < CLIPS.length - 1 ? gapX * 0.5 : 0) + hitPad * 0;
-      btn.style.left = `${bx.toFixed(2)}px`;
-      btn.style.top = `0px`;
-      btn.style.width = `${bw.toFixed(2)}px`;
-      btn.style.height = `${cellH.toFixed(2)}px`;
+    let left = W;
+    for (const a of rows) left = Math.min(left, a.querySelector('.t').getBoundingClientRect().left);
+    if (G.mobile) {
+      const top = clamp(rows[0].getBoundingClientRect().top, H * 0.34, H * 0.62);
+      G.cx = W * 0.5;
+      G.cy = top * 0.5;
+      G.S = Math.min(W * 0.43, top * 0.43);
+      G.f0 = G.f1 = 1e9;
+      G.fy0 = top - 56;
+      G.fy1 = top + 60;
+    } else {
+      G.fy0 = G.fy1 = 1e9;
+      G.cx = left * 0.5;
+      G.cy = H * 0.5;
+      G.S = Math.min(H * 0.41, left * 0.39);
+      G.f0 = left - 44;
+      G.f1 = left + 180;
     }
-  }
-  G.tv.carrReady = false;
-
-  if (tvStage) {
-    tvStage.style.left = `${vx0}px`;
-    tvStage.style.top = `${vy0}px`;
-    tvStage.style.width = `${vw}px`;
-    tvStage.style.height = `${vh}px`;
-  }
-  if (tvDeck) {
-    tvDeck.classList.toggle('compact', tvMob);
-  }
-  if (tvTowerL) {
-    tvTowerL.style.left = `${vx0 - towerGap - towerW}px`;
-    tvTowerL.style.top = `${vy0 - 16}px`;
-    tvTowerL.style.width = `${towerW}px`;
-  }
-  if (tvTowerR) {
-    tvTowerR.style.left = `${vx0 + vw + towerGap}px`;
-    tvTowerR.style.top = `${vy0 - 16}px`;
-    tvTowerR.style.width = `${towerW}px`;
-  }
-  if (tvScrubHit) {
-    tvScrubHit.style.left = `${matX}px`;
-    tvScrubHit.style.top = `${scrubberY - 10}px`;
-    tvScrubHit.style.width = `${matW}px`;
-  }
-  if (tvMatrix) {
-    tvMatrix.style.left = `${matX}px`;
-    tvMatrix.style.top = `${matY}px`;
-    tvMatrix.style.width = `${matW}px`;
-    tvMatrix.style.height = `${matH}px`;
-  }
-  if (tvVernier) {
-    tvVernier.style.left = `${matX}px`;
-    tvVernier.style.top = `${vernierY}px`;
-    tvVernier.style.width = `${matW}px`;
-  }
-  if (tvBar) {
-    tvBar.style.left = `${matX}px`;
-    tvBar.style.top = `${barY}px`;
-    tvBar.style.width = `${matW}px`;
   }
 
   if (renderer) {
@@ -4485,955 +4238,6 @@ const SCENE_BUILDERS = {
 const PROJECT_FORMS = activeProjects.map((p) => SCENE_BUILDERS[p.scene] || townSlots);
 
 // ---------------------------------------------------------------------------
-// 10b. SECOND PAGE · Panoramic Cinema + Shortwave SDR Multiverse Console
-// ~8,000 nanobots construct:
-//   1) 16:9 Cinema Bezel + Top/Bottom Ambilight + Twin 36-Row Stereo/Luma Towers (~30%)
-//   2) Full-Width 33-Band Living Shortwave Spectrum, Waterfall & Zoomed Scrubber (~44%)
-//   3) Physical Sliding Nanobot Tuning Carriage & Twin Converging Waveguide Horns (~20%)
-//   4) Click-Drag Analog Radio Scrubbing + Hover Scout Vernier Caliper (~6%)
-// ---------------------------------------------------------------------------
-let chanIdx = 0;
-let hoverChan = -1;
-let hoverLeaveTimer = 0;
-let scanOn = false;
-let scanTimer = 0;
-const SCAN_INTERVAL = 4.5;
-let seekLockUntil = 0;
-let lastMetaAt = -1;
-let scrubDragging = false;
-let scrubPid = -1;
-let lastScrubSeekMs = 0;
-
-// Offscreen 64x36 2D sampler: top/bottom Ambilight + 36-row Left (0..31) vs Right (32..63) towers
-const VSW = 64, VSH = 36;
-const vSampleCv = document.createElement('canvas');
-vSampleCv.width = VSW;
-vSampleCv.height = VSH;
-const vSampleCtx = vSampleCv.getContext ? vSampleCv.getContext('2d', { willReadFrequently: true }) : null;
-const prevLuma = new Float32Array(VSW * VSH);
-const rawTop = new Float32Array(VSW), rawBot = new Float32Array(VSW);
-const rawTopM = new Float32Array(VSW), rawBotM = new Float32Array(VSW);
-const edgeTop = new Float32Array(VSW), edgeBot = new Float32Array(VSW);
-const edgeTopMot = new Float32Array(VSW), edgeBotMot = new Float32Array(VSW);
-
-const rawHistL = new Float32Array(VSH), rawHistR = new Float32Array(VSH);
-const rawMotL = new Float32Array(VSH), rawMotR = new Float32Array(VSH);
-const towerL = new Float32Array(VSH), towerR = new Float32Array(VSH);
-const towerMotL = new Float32Array(VSH), towerMotR = new Float32Array(VSH);
-const peakL = new Float32Array(VSH), peakR = new Float32Array(VSH);
-const holdL = new Float32Array(VSH), holdR = new Float32Array(VSH);
-let prevLumaValid = false;
-let lastSampleAt = -1;
-let lastSampledVidTime = -1;
-
-function sampleEdgeArr(arr, len, u) {
-  const pos = (u < 0 ? 0 : u > 1 ? 1 : u) * (len - 1);
-  const i0 = pos | 0;
-  const i1 = i0 + 1 < len ? i0 + 1 : i0;
-  return arr[i0] + (arr[i1] - arr[i0]) * (pos - i0);
-}
-
-function updateVideoEdges(t, dt) {
-  const halfCols = VSW >> 1;
-  const invHalf = 1 / halfCols;
-  const ready = vSampleCtx && tvVideo && G.tv.lit && tvVideo.readyState >= 2 && !tvVideo.paused;
-  if (ready && t - lastSampleAt >= 0.032 && tvVideo.currentTime !== lastSampledVidTime) {
-    lastSampleAt = t;
-    lastSampledVidTime = tvVideo.currentTime;
-    try {
-      vSampleCtx.drawImage(tvVideo, 0, 0, VSW, VSH);
-      const data = vSampleCtx.getImageData(0, 0, VSW, VSH).data;
-      rawTop.fill(0); rawBot.fill(0);
-      rawTopM.fill(0); rawBotM.fill(0);
-
-      for (let y = 0; y < VSH; y++) {
-        const rowOff = y * VSW;
-        let sumL = 0, sumR = 0, maxL = 0, maxR = 0, motSumL = 0, motSumR = 0;
-        for (let x = 0; x < VSW; x++) {
-          const idx = rowOff + x;
-          const p = idx << 2;
-          const lum = (data[p] * 0.299 + data[p + 1] * 0.587 + data[p + 2] * 0.114) * (1 / 255);
-          const mot = prevLumaValid ? Math.abs(lum - prevLuma[idx]) : 0;
-          prevLuma[idx] = lum;
-
-          if (y < 4) { rawTop[x] += lum * 0.25; rawTopM[x] += mot * 0.25; }
-          if (y >= VSH - 4) { rawBot[x] += lum * 0.25; rawBotM[x] += mot * 0.25; }
-
-          if (x < halfCols) {
-            sumL += lum;
-            if (lum > maxL) maxL = lum;
-            motSumL += mot;
-          } else {
-            sumR += lum;
-            if (lum > maxR) maxR = lum;
-            motSumR += mot;
-          }
-        }
-        const meanL = sumL * invHalf;
-        const meanR = sumR * invHalf;
-        // Sculpted dynamic range so bright scenes preserve spatial contour without flat-clipping at 1.0
-        rawHistL[y] = Math.pow(meanL, 0.88) * 0.66 + maxL * 0.22;
-        rawHistR[y] = Math.pow(meanR, 0.88) * 0.66 + maxR * 0.22;
-        rawMotL[y] = motSumL * invHalf;
-        rawMotR[y] = motSumR * invHalf;
-      }
-      // Subtle vertical spatial contrast enhancement across the 36 rows
-      let avgL = 0, avgR = 0;
-      for (let y = 0; y < VSH; y++) { avgL += rawHistL[y]; avgR += rawHistR[y]; }
-      avgL /= VSH; avgR /= VSH;
-      for (let y = 0; y < VSH; y++) {
-        rawHistL[y] = clamp(rawHistL[y] + (rawHistL[y] - avgL) * 0.55, 0.06, 0.92);
-        rawHistR[y] = clamp(rawHistR[y] + (rawHistR[y] - avgR) * 0.55, 0.06, 0.92);
-      }
-      prevLumaValid = true;
-    } catch {}
-  } else if (!ready) {
-    // Rich multi-harmonic SDR carrier test envelope while video warms up
-    for (let x = 0; x < VSW; x++) {
-      const u = x / (VSW - 1);
-      rawTop[x] = 0.16 + 0.10 * Math.sin(u * 9 + t * 2.4);
-      rawBot[x] = 0.16 + 0.10 * Math.cos(u * 9 - t * 2.2);
-      rawTopM[x] = 0; rawBotM[x] = 0;
-    }
-    for (let y = 0; y < VSH; y++) {
-      const u = y / (VSH - 1);
-      rawHistL[y] = 0.22 + 0.16 * (0.5 + 0.5 * Math.sin(u * 8.5 - t * 2.3)) * (0.6 + 0.4 * Math.cos(u * 17 + t * 1.4));
-      rawHistR[y] = 0.22 + 0.16 * (0.5 + 0.5 * Math.cos(u * 8.5 + t * 2.5)) * (0.6 + 0.4 * Math.sin(u * 15 - t * 1.6));
-      rawMotL[y] = 0.03; rawMotR[y] = 0.03;
-    }
-  }
-
-  // Spatial 3-tap smoothing + asymmetric fast-attack / smooth-release + broadcast peak-hold
-  const kUp = 1 - Math.exp(-dt * 24);
-  const kDn = 1 - Math.exp(-dt * 7.5);
-  for (let i = 0; i < VSW; i++) {
-    const im = i > 0 ? i - 1 : 0, ip = i + 1 < VSW ? i + 1 : i;
-    const lt = 0.25 * rawTop[im] + 0.5 * rawTop[i] + 0.25 * rawTop[ip];
-    const lb = 0.25 * rawBot[im] + 0.5 * rawBot[i] + 0.25 * rawBot[ip];
-    const mt = clamp((0.25 * rawTopM[im] + 0.5 * rawTopM[i] + 0.25 * rawTopM[ip]) * 3.8, 0, 1.2);
-    const mb = clamp((0.25 * rawBotM[im] + 0.5 * rawBotM[i] + 0.25 * rawBotM[ip]) * 3.8, 0, 1.2);
-    edgeTop[i] += (lt - edgeTop[i]) * (lt > edgeTop[i] ? kUp : kDn);
-    edgeBot[i] += (lb - edgeBot[i]) * (lb > edgeBot[i] ? kUp : kDn);
-    edgeTopMot[i] += (mt - edgeTopMot[i]) * (mt > edgeTopMot[i] ? kUp : kDn);
-    edgeBotMot[i] += (mb - edgeBotMot[i]) * (mb > edgeBotMot[i] ? kUp : kDn);
-  }
-
-  let accL = 0, accR = 0;
-  for (let i = 0; i < VSH; i++) {
-    const im = i > 0 ? i - 1 : 0, ip = i + 1 < VSH ? i + 1 : i;
-    const ll = 0.22 * rawHistL[im] + 0.56 * rawHistL[i] + 0.22 * rawHistL[ip];
-    const lr = 0.22 * rawHistR[im] + 0.56 * rawHistR[i] + 0.22 * rawHistR[ip];
-    const ml = clamp((0.25 * rawMotL[im] + 0.5 * rawMotL[i] + 0.25 * rawMotL[ip]) * 4.2, 0, 1.25);
-    const mr = clamp((0.25 * rawMotR[im] + 0.5 * rawMotR[i] + 0.25 * rawMotR[ip]) * 4.2, 0, 1.25);
-    towerL[i] += (ll - towerL[i]) * (ll > towerL[i] ? kUp : kDn);
-    towerR[i] += (lr - towerR[i]) * (lr > towerR[i] ? kUp : kDn);
-    towerMotL[i] += (ml - towerMotL[i]) * (ml > towerMotL[i] ? kUp : kDn);
-    towerMotR[i] += (mr - towerMotR[i]) * (mr > towerMotR[i] ? kUp : kDn);
-
-    const driveL = clamp(towerL[i] * 0.88 + towerMotL[i] * 0.34, 0.08, 0.99);
-    const driveR = clamp(towerR[i] * 0.88 + towerMotR[i] * 0.34, 0.08, 0.99);
-    accL += driveL;
-    accR += driveR;
-
-    if (driveL >= peakL[i] - 0.004) {
-      peakL[i] = Math.min(1, driveL + 0.035);
-      holdL[i] = 0.52;
-    } else if (holdL[i] > 0) {
-      holdL[i] -= dt;
-    } else {
-      peakL[i] = Math.max(driveL, peakL[i] - dt * 0.46);
-    }
-
-    if (driveR >= peakR[i] - 0.004) {
-      peakR[i] = Math.min(1, driveR + 0.035);
-      holdR[i] = 0.52;
-    } else if (holdR[i] > 0) {
-      holdR[i] -= dt;
-    } else {
-      peakR[i] = Math.max(driveR, peakR[i] - dt * 0.46);
-    }
-  }
-  G.tv.rmsL = accL / VSH;
-  G.tv.rmsR = accR / VSH;
-}
-
-// Zero-allocation scalar waveguide horn evaluator for tvSlots
-let _hlx = 0, _hly = 0, _hrx = 0, _hry = 0, _hox = 0, _hoy = 0;
-
-// Pre-allocated scratch segment buffers for tvSlots (eliminates ~50 array allocations/frame)
-const _tvCradleSegs = [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]];
-const _tvBrackSegs = Array.from({ length: 8 }, () => [0, 0, 0, 0, 0, 0]);
-const _tvScrubCaps = Array.from({ length: 6 }, () => [0, 0, 0, 0, 0, 0]);
-const _tvJawSegs = Array.from({ length: 8 }, () => [0, 0, 0, 0, 0, 0]);
-const _tvManSegs = Array.from({ length: 4 }, () => [0, 0, 0, 0, 0, 0]);
-
-function setSeg(buf, i, x0, y0, x1, y1, al, c) {
-  const s = buf[i];
-  s[0] = x0; s[1] = y0; s[2] = x1; s[3] = y1; s[4] = al; s[5] = c;
-}
-
-function tvSlots(t) {
-  const {
-    x, y, w, h, cx, cy,
-    towerGap, towerW, scrubberY,
-    matX, matY, matW, matH, cells, mobile: tvMob,
-    open, flash, scanFlash, surge, clipProg, rmsL, rmsR,
-  } = G.tv;
-  const ease = open * open * (3 - 2 * open);
-
-  // Exact 100% nanobot SDR instrument budget:
-  //   30.0% Screen Bezel (4.5%) + Top/Bottom Ambilight (7.5%) + Twin 36-Row Telemetry Towers (18.0%)
-  //   44.0% Zoomed Waveform Scrubber (6.0%) + Vernier Ruler (5.5%) + 33-Band SDR Spectrum (32.5%)
-  //   20.0% Sliding Mechanical Tuning Carriage (8.0%) + Twin Converging Plasma Feed Horns (12.0%)
-  //    6.0% Hover Scout Vernier Caliper / Standby Console Guard (6.0%)
-  const nChassis = Math.round(N * 0.045);
-  const nCorona = Math.round(N * 0.075);
-  const nTowers = Math.round(N * 0.18);
-  const nScrubber = Math.round(N * 0.06);
-  const nRuler = Math.round(N * 0.055);
-  const nSpectrum = Math.round(N * 0.325);
-  const nCarriage = Math.round(N * 0.08);
-  const nHorns = Math.round(N * 0.12);
-  const nScout = Math.max(24, N - nChassis - nCorona - nTowers - nScrubber - nRuler - nSpectrum - nCarriage - nHorns);
-  let s = 0;
-
-  // -------------------------------------------------------------------------
-  // 1A. Crisp 16:9 Cinema Bezel + 4 Orange Corner Registration Brackets (4.5%)
-  // -------------------------------------------------------------------------
-  const padIn = 2.0;
-  const padBr = tvMob ? 7 : 15;
-  const brLen = clamp(w * 0.038, 13, 28);
-  const nBrack = Math.round(nChassis * 0.26);
-  const nInner = nChassis - nBrack;
-
-  const ix0 = x - padIn, iy0 = y - padIn, iw = w + padIn * 2, ih = h + padIn * 2;
-  const perimIn = (iw + ih) * 2;
-  const carrier = (t * 0.24) % 1;
-  for (let i = 0; i < nInner; i++) {
-    const f = i / nInner;
-    let d = f * perimIn;
-    let px0, py0, ang;
-    if (d < iw) { px0 = ix0 + d; py0 = iy0; ang = 0; }
-    else if ((d -= iw) < ih) { px0 = ix0 + iw; py0 = iy0 + d; ang = Math.PI * 0.5; }
-    else if ((d -= ih) < iw) { px0 = ix0 + iw - d; py0 = iy0 + ih; ang = Math.PI; }
-    else { px0 = ix0; py0 = iy0 + ih - (d - iw); ang = -Math.PI * 0.5; }
-
-    let df = Math.abs(f - carrier);
-    if (df > 0.5) df = 1 - df;
-    const isSig = df < 0.032 || (flash > 0.3 && (i % 5 === 0)) ? 1 : 0;
-    put(s++, px0, py0, ang, isSig ? 1 : 0.88, isSig);
-  }
-
-  const bx0 = x - padBr, by0 = y - padBr, bx1 = x + w + padBr, by1 = y + h + padBr;
-  const brPulse = 0.84 + 0.16 * Math.sin(t * 2.8);
-  setSeg(_tvBrackSegs, 0, bx0, by0 + brLen, bx0, by0, brPulse, 1);
-  setSeg(_tvBrackSegs, 1, bx0, by0, bx0 + brLen, by0, brPulse, 1);
-  setSeg(_tvBrackSegs, 2, bx1 - brLen, by0, bx1, by0, brPulse, 1);
-  setSeg(_tvBrackSegs, 3, bx1, by0, bx1, by0 + brLen, brPulse, 1);
-  setSeg(_tvBrackSegs, 4, bx1, by1 - brLen, bx1, by1, brPulse, 1);
-  setSeg(_tvBrackSegs, 5, bx1, by1, bx1 - brLen, by1, brPulse, 1);
-  setSeg(_tvBrackSegs, 6, bx0 + brLen, by1, bx0, by1, brPulse, 1);
-  setSeg(_tvBrackSegs, 7, bx0, by1, bx0, by1 - brLen, brPulse, 1);
-  s = traceInto(_tvBrackSegs, nBrack, s);
-
-  // -------------------------------------------------------------------------
-  // 1B. Top & Bottom Broadcast-Reactive Ambilight Corona (7.5%)
-  //     Parts around bottom-center waveguide intake manifold & unfolds on ignite
-  // -------------------------------------------------------------------------
-  const maxSurge = tvMob ? 14 : 24;
-  const intakeClear = tvMob ? 26 : 46;
-  const halfW = Math.max(10, w * 0.5 - 3);
-  const halfH = Math.max(10, h * 0.5 - 3);
-  const nTopCor = Math.round(nCorona * 0.54);
-  const nBotCor = nCorona - nTopCor;
-  const curtainRows = tvMob ? 22 : 32;
-  const curtainTotal = nCorona + nTowers;
-  const curtainCols = Math.max(8, Math.ceil(curtainTotal / curtainRows));
-  let curtainIdx = 0;
-
-  const placeUnfold = (idx, ox, oy, aOpen, cOpen) => {
-    const ci = curtainIdx++;
-    const r = ci % curtainRows;
-    const c = (ci / curtainRows) | 0;
-    const ru = ((c + 0.5) / curtainCols) * 2 - 1;
-    const rv = ((r + 0.5) / curtainRows) * 2 - 1;
-    const jitter = Math.sin(t * 3.4 + r * 0.9 + c * 0.25) * 1.1 * (1 - ease);
-    const fx = cx + ru * halfW + jitter;
-    const fy = cy + rv * halfH;
-    const beam = Math.sin(rv * 4.6 - t * 8.4);
-    const aFill = 0.46 + 0.48 * (0.5 + 0.5 * beam);
-    SX[idx] = lerp(fx, ox, ease);
-    SY[idx] = lerp(fy, oy, ease);
-    SA[idx] = clamp(lerp(aFill, aOpen, ease) + flash * 0.3, 0.16, 1);
-    SC[idx] = ease < 0.65 ? (beam > 0.84 ? 1 : 0) : cOpen;
-    return idx + 1;
-  };
-  const isOpen = ease >= 0.999;
-
-  for (let pass = 0; pass < 2; pass++) {
-    const cnt = pass === 0 ? nTopCor : nBotCor;
-    const ny = pass === 0 ? -1 : 1;
-    const nAng = ny < 0 ? -Math.PI * 0.5 : Math.PI * 0.5;
-    const tAng = pass === 0 ? 0 : Math.PI;
-    const cap = pass === 0 ? maxSurge : maxSurge * 0.58;
-
-    for (let i = 0; i < cnt; i++) {
-      let u = (i + 0.5) / cnt;
-      if (pass === 1) {
-        // Leave clean central dock pocket for the bottom-center waveguide intake manifold
-        const spanHalf = Math.max(20, w * 0.5 - intakeClear);
-        const onRight = i >= (cnt >> 1);
-        const subCnt = onRight ? (cnt - (cnt >> 1)) : (cnt >> 1);
-        const subIdx = onRight ? (i - (cnt >> 1)) : i;
-        const fu = (subIdx + 0.5) / Math.max(1, subCnt);
-        const pxEdge = onRight ? (cx + intakeClear + fu * spanHalf) : (x + fu * spanHalf);
-        u = clamp((pxEdge - x) / Math.max(1, w), 0, 1);
-      }
-      const bx = x + u * w;
-      const by = pass === 0 ? (y - 2.5) : (y + h + 2.5);
-      const lum = sampleEdgeArr(pass === 0 ? edgeTop : edgeBot, VSW, u);
-      const mot = sampleEdgeArr(pass === 0 ? edgeTopMot : edgeBotMot, VSW, u);
-      const drive = clamp(lum * 0.74 + mot * 1.15 + scanFlash * 0.34, 0.08, 1.28);
-      const layer = i % 3;
-      let out, oAng, aOpen, cOpen;
-
-      if (layer === 0) {
-        const osc = Math.sin(u * 46 - t * 8.2 + pass * 1.7) * (1.0 + drive * 2.8);
-        out = 2.4 + drive * cap * 0.34 + osc;
-        oAng = tAng + Math.cos(u * 46 - t * 8.2 + pass * 1.7) * 0.28 * drive;
-        aOpen = clamp(0.46 + drive * 0.50, 0.28, 0.98);
-        cOpen = (drive > 0.76 || mot > 0.30) ? 1 : 0;
-      } else if (layer === 1) {
-        const env = 0.5 + 0.5 * Math.sin(u * 18 + t * 4.2 + pass * 2.1);
-        out = 4.6 + drive * (0.42 + 0.58 * env) * cap * 0.74;
-        oAng = tAng;
-        aOpen = clamp(0.26 + drive * 0.56, 0.20, 0.94);
-        cOpen = (drive > 0.64 || mot > 0.24) ? 1 : 0;
-      } else {
-        const spk0 = 0.5 + 0.5 * Math.sin(u * 33 - t * 5.6 + (i % 7) * 0.85);
-        const spk = spk0 * Math.sqrt(spk0);
-        out = 6.2 + drive * (0.30 + 0.76 * spk) * cap;
-        oAng = nAng;
-        aOpen = clamp(0.20 + drive * 0.78 * spk, 0.16, 1.0);
-        cOpen = (drive * (0.48 + 0.52 * spk) > 0.44 || mot > 0.19) ? 1 : 0;
-      }
-      if (isOpen) {
-        SX[s] = bx; SY[s] = by + ny * out; SA[s] = aOpen; SC[s] = cOpen; s++;
-      } else {
-        s = placeUnfold(s, bx, by + ny * out, aOpen, cOpen);
-      }
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // 1C. Twin Symmetrical Vertical Nanobot Telemetry Towers (18.0%)
-  //     Left Tower <- left 32 video cols | Right Tower -> right 32 video cols
-  //     36-row luminance histograms + #ff5a1f orange peak-hold caps + phase trace
-  // -------------------------------------------------------------------------
-  const nPerTower = Math.floor(nTowers * 0.5);
-  const tRows = tvMob ? 24 : VSH; // 36 rows on desktop, 24 on mobile
-  for (let sideIdx = 0; sideIdx < 2; sideIdx++) {
-    const dir = sideIdx === 0 ? -1 : 1; // -1 extends left, +1 extends right
-    const budget = sideIdx === 0 ? nPerTower : (nTowers - nPerTower);
-    const spineX = sideIdx === 0 ? (x - towerGap) : (x + w + towerGap);
-    const outerX = spineX + dir * towerW;
-    const histArr = sideIdx === 0 ? towerL : towerR;
-    const motArr = sideIdx === 0 ? towerMotL : towerMotR;
-    const pkArr = sideIdx === 0 ? peakL : peakR;
-
-    const nTFrame = Math.round(budget * 0.16);
-    const nTPeaks = tRows * (tvMob ? 1 : 2);
-    const nTPhase = tvMob ? Math.round(budget * 0.12) : Math.round(budget * 0.15);
-    const nTBars = Math.max(tRows, budget - nTFrame - nTPeaks - nTPhase);
-
-    // Precision spine + top/bottom graduated dB caliper brackets
-    const tkH = tvMob ? 3.5 : 5.5;
-    const frameSegs = [
-      [spineX, y, spineX, y + h, 0.62, 0],
-      [spineX, y, outerX, y, 0.46, 0],
-      [spineX, y + h, outerX, y + h, 0.46, 0],
-      [outerX, y, outerX, y + tkH * 1.4, 0.76, 1],
-      [outerX, y + h - tkH * 1.4, outerX, y + h, 0.76, 1],
-    ];
-    if (!tvMob) {
-      for (let g = 1; g <= 3; g++) {
-        const gx = spineX + dir * (towerW * (g * 0.25));
-        frameSegs.push([gx, y, gx, y + tkH, 0.36, 0]);
-        frameSegs.push([gx, y + h - tkH, gx, y + h, 0.36, 0]);
-      }
-    }
-    const fStart = s;
-    s = traceInto(frameSegs, nTFrame, s);
-    if (!isOpen) {
-      for (let q = fStart; q < s; q++) {
-        placeUnfold(q, SX[q], SY[q], SA[q], SC[q]);
-      }
-    }
-
-    // 36-row live segmented plasma histogram bars + floating #ff5a1f peak-hold caps
-    const usableBarW = Math.max(10, towerW - (tvMob ? 5 : 14));
-    const barPad = tvMob ? 2.5 : 4.5;
-    for (let r = 0; r < tRows; r++) {
-      const rv = (r + 0.5) / tRows;
-      const ry = y + 3 + rv * (h - 6);
-      const lv = sampleEdgeArr(histArr, VSH, rv);
-      const mot = sampleEdgeArr(motArr, VSH, rv);
-      const pk = sampleEdgeArr(pkArr, VSH, rv);
-
-      const drive = clamp(lv * 0.88 + mot * 0.34 + scanFlash * 0.12, 0.10, 0.94);
-      const barLen = drive * usableBarW;
-
-      const b0 = Math.round((r / tRows) * nTBars);
-      const b1 = Math.round(((r + 1) / tRows) * nTBars);
-      const rowBots = Math.max(1, b1 - b0);
-      const invRB = 1 / rowBots;
-      for (let k = 0; k < rowBots; k++) {
-        const u = (k + 0.5) * invRB;
-        const bx = spineX + dir * (barPad + u * barLen);
-        const hot = (u > 0.72 && (drive > 0.46 || mot > 0.22)) || (u > 0.86 && drive > 0.34);
-        const ba = clamp(0.42 + 0.56 * (0.40 + 0.60 * u) * (0.50 + drive * 0.65), 0.36, 0.98);
-        if (isOpen) { SX[s] = bx; SY[s] = ry; SA[s] = ba; SC[s] = hot ? 1 : 0; s++; }
-        else s = placeUnfold(s, bx, ry, ba, hot ? 1 : 0);
-      }
-
-      // Broadcast peak-hold cap in crisp #ff5a1f orange
-      const pkX = spineX + dir * (barPad + 2.5 + clamp(pk, 0.13, 0.97) * usableBarW);
-      if (tvMob) {
-        if (isOpen) { SX[s] = pkX; SY[s] = ry; SA[s] = 0.98; SC[s] = 1; s++; }
-        else s = placeUnfold(s, pkX, ry, 0.98, 1);
-      } else if (isOpen) {
-        SX[s] = pkX; SY[s] = ry - 1.5; SA[s] = 0.98; SC[s] = 1; s++;
-        SX[s] = pkX; SY[s] = ry + 1.5; SA[s] = 0.98; SC[s] = 1; s++;
-      } else {
-        s = placeUnfold(s, pkX, ry - 1.5, 0.98, 1);
-        s = placeUnfold(s, pkX, ry + 1.5, 0.98, 1);
-      }
-    }
-
-    // Continuous vertical vectorscope stereo-phase / motion envelope ribbon
-    const otherHistArr = sideIdx === 0 ? towerR : towerL;
-    const invPhase = 1 / Math.max(1, nTPhase);
-    const phaseA = tvMob ? 0.58 : 0.72;
-    for (let i = 0; i < nTPhase; i++) {
-      const v = (i + 0.5) * invPhase;
-      const pyV = y + 4 + v * (h - 8);
-      const lv = sampleEdgeArr(histArr, VSH, v);
-      const otherLv = sampleEdgeArr(otherHistArr, VSH, v);
-      const mot = sampleEdgeArr(motArr, VSH, v);
-      const stereoDelta = (lv - otherLv) * 0.35;
-      const osc = Math.sin(v * 26 - t * 6.4 + sideIdx * 1.9) * (tvMob ? 1.4 : (2.2 + mot * 5.8));
-      const env = clamp(lv * 0.86 + stereoDelta + 0.08, 0.08, 0.98);
-      const pxV = spineX + dir * clamp(barPad + env * usableBarW + osc, 2, towerW - 2);
-      if (isOpen) { SX[s] = pxV; SY[s] = pyV; SA[s] = phaseA; SC[s] = mot > 0.24 ? 1 : 0; s++; }
-      else s = placeUnfold(s, pxV, pyV, phaseA, mot > 0.24 ? 1 : 0);
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // 2A. Top-Rim Active Clip Zoomed Waveform Scrubber (6.0%)
-  //     Spans full console width along scrubberY with live FM carrier & playhead
-  // -------------------------------------------------------------------------
-  const nCaps = Math.max(16, Math.round(nScrubber * 0.07));
-  const nTrack = Math.max(32, nScrubber - nCaps);
-  const capH = tvMob ? 3.8 : 4.8;
-  setSeg(_tvScrubCaps, 0, matX + 6, scrubberY - capH, matX, scrubberY - capH, 0.80, 0);
-  setSeg(_tvScrubCaps, 1, matX, scrubberY - capH, matX, scrubberY + capH, 0.80, 0);
-  setSeg(_tvScrubCaps, 2, matX, scrubberY + capH, matX + 6, scrubberY + capH, 0.80, 0);
-  setSeg(_tvScrubCaps, 3, matX + matW - 6, scrubberY - capH, matX + matW, scrubberY - capH, 0.80, 0);
-  setSeg(_tvScrubCaps, 4, matX + matW, scrubberY - capH, matX + matW, scrubberY + capH, 0.80, 0);
-  setSeg(_tvScrubCaps, 5, matX + matW, scrubberY + capH, matX + matW - 6, scrubberY + capH, 0.80, 0);
-  s = traceInto(_tvScrubCaps, nCaps, s);
-
-  const prog = clamp(clipProg, 0, 1);
-  const activeSig = CH_SIG[clamp(chanIdx, 0, CLIPS.length - 1)];
-  const headHalfU = clamp((tvMob ? 11 : 15) / Math.max(220, matW), 0.010, 0.038);
-  const invHeadHalfU = 1 / headHalfU;
-  const headBreath = 1 + 0.14 * Math.sin(t * 6.2);
-  const traceRunner = ((t * 0.62) % 1) * Math.max(0.05, prog);
-  const audioMod = clamp(0.55 + (rmsL + rmsR) * 0.85, 0.55, 1.35);
-  const invTrack = 1 / nTrack;
-  const phOff = -t * 8.5 * activeSig.spd * 0.5 + activeSig.phase;
-
-  for (let i = 0; i < nTrack; i++) {
-    const u = (i + 0.5) * invTrack;
-    const du = (u - prog) * invHeadHalfU;
-    const ad = du < 0 ? -du : du;
-
-    if (ad < 1.0) {
-      const env = 1 - ad;
-      const isNeedle = (i % 3 === 0);
-      const side = (i & 1) ? 1 : -1;
-      SX[s] = matX + prog * matW + du * (tvMob ? 4.2 : 6.0) * headBreath;
-      SY[s] = scrubberY + side * (isNeedle ? (tvMob ? 6.8 : 8.4) * env : (1.4 + (tvMob ? 3.8 : 4.8) * env * headBreath));
-      SA[s] = 1.0; SC[s] = 1; s++;
-    } else if (u < prog) {
-      const phW = u * 86 + phOff;
-      const snW = Math.sin(phW);
-      const amp = (tvMob ? 2.6 : 4.0) * (0.45 + 0.55 * Math.sin(u * 21 + t * 2.7)) * audioMod;
-      SX[s] = matX + u * matW;
-      SY[s] = scrubberY + snW * amp;
-      SA[s] = 0.90;
-      SC[s] = (Math.abs(u - traceRunner) < 0.022 || snW > 0.90 || snW < -0.90) ? 1 : 0; s++;
-    } else {
-      const isTick = (i % 24 === 12);
-      SX[s] = matX + u * matW;
-      SY[s] = isTick ? scrubberY + (((i / 24) | 0) % 2 ? 3.4 : -3.4) : scrubberY + ((i & 1) ? 1.4 : -1.4);
-      SA[s] = isTick ? 0.42 : 0.23; SC[s] = 0; s++;
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // 2B. Precision Vernier MHz / Dimensional Frequency Scale Ruler (5.5%)
-  // -------------------------------------------------------------------------
-  const carrXNow = G.tv.carrReady ? G.tv.carrX : cells[clamp(chanIdx, 0, CLIPS.length - 1)].cx;
-  const bandPitch = matW / CLIPS.length;
-  const nTopRuler = Math.round(nRuler * 0.58);
-  const nBotRuler = nRuler - nTopRuler;
-  const rulerTopY = matY - 5.5;
-  const rulerBotY = matY + matH + 3.0;
-
-  // Upper graduated frequency ruler (major ticks on band centers + fine quarter-band MHz ticks)
-  const nSubTicks = CLIPS.length * 4;
-  for (let i = 0; i < nTopRuler; i++) {
-    const f = (i + 0.5) / nTopRuler;
-    const tickSlot = Math.floor(f * nSubTicks);
-    const sub = tickSlot & 3;
-    const bIdx = Math.min(CLIPS.length - 1, tickSlot >> 2);
-    const baseCell = cells[bIdx];
-    let rx, ry, rang, ra;
-    if (sub === 0) {
-      // Major band-center vernier tick
-      const localF = (f * nSubTicks) - tickSlot;
-      rx = baseCell.cx;
-      ry = rulerTopY + (localF - 0.5) * (tvMob ? 3.6 : 4.8);
-      rang = Math.PI * 0.5;
-      ra = 0.58;
-    } else {
-      rx = matX + f * matW;
-      const isHalf = sub === 2;
-      ry = rulerTopY + (isHalf ? (((i & 1) ? 1.3 : -1.3)) : 0);
-      rang = isHalf ? Math.PI * 0.5 : 0;
-      ra = isHalf ? 0.36 : 0.24;
-    }
-    const dCarr = Math.abs(rx - carrXNow) / Math.max(12, bandPitch);
-    const nearHov = hoverChan >= 0 && Math.abs(rx - cells[hoverChan].cx) < bandPitch * 0.65;
-    const hot = dCarr < 1.15;
-    put(s++, rx, ry, rang, hot ? 0.96 : nearHov ? 0.78 : ra, hot ? 1 : 0);
-  }
-
-  // Lower continuous datum baseline + 33 channel grounding pins
-  for (let i = 0; i < nBotRuler; i++) {
-    if (i < CLIPS.length * 2 && !tvMob) {
-      const bIdx = i >> 1;
-      const rank = i & 1;
-      const cxB = cells[bIdx].cx;
-      const hot = bIdx === chanIdx || Math.abs(cxB - carrXNow) < bandPitch * 0.7;
-      put(s++, cxB, rulerBotY + 1.6 + rank * 2.2, Math.PI * 0.5, hot ? 0.96 : 0.46, hot ? 1 : 0);
-    } else {
-      const rem = tvMob ? nBotRuler : (nBotRuler - CLIPS.length * 2);
-      const k = tvMob ? i : (i - CLIPS.length * 2);
-      const u = (k + 0.5) / Math.max(1, rem);
-      const rx = matX + u * matW;
-      const hot = Math.abs(rx - carrXNow) < bandPitch * 0.9;
-      put(s++, rx, rulerBotY, 0, hot ? 0.92 : 0.30, hot ? 1 : 0);
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // 2C. Panoramic 33-Band Living Shortwave Spectrum & Waterfall Deck (32.5%)
-  //     Fixed per-band bot topology; baseline reflects clipDur; active fills 0->100%
-  // -------------------------------------------------------------------------
-  const ionoSweep = ((t * 0.28) % 1) * CLIPS.length;
-  for (let c = 0; c < CLIPS.length; c++) {
-    const c0 = Math.round((c / CLIPS.length) * nSpectrum);
-    const c1 = Math.round(((c + 1) / CLIPS.length) * nSpectrum);
-    const cnt = Math.max(10, c1 - c0);
-    const cell = cells[c];
-    const sig = CH_SIG[c];
-    const isActive = c === chanIdx;
-    const isHover = c === hoverChan;
-
-    const carrDist = Math.abs(cell.cx - carrXNow) / Math.max(8, bandPitch);
-    const carrProx = Math.exp(-carrDist * carrDist * 0.65);
-
-    let dSweep = Math.abs(c - ionoSweep);
-    if (dSweep > CLIPS.length * 0.5) dSweep = CLIPS.length - dSweep;
-    const sweepBoost = Math.max(0, 1 - dSweep / 2.2);
-
-    const labelPad = tvMob ? 13 : 15.5;
-    const colTop = cell.y + labelPad;
-    const colBot = cell.y + cell.h - 2.5;
-    const colH = Math.max(24, colBot - colTop);
-
-    // Subtle fixed bottom cradle micro-ticks (6 bots on mobile, 10 on desktop)
-    const nCradle = Math.min(cnt >> 2, tvMob ? 4 : 10);
-    const nWave = Math.max(6, cnt - nCradle);
-    if (nCradle > 0) {
-      const fx0 = cell.x + 0.8, fx1 = cell.x + cell.w - 0.8;
-      const tk = tvMob ? 2.5 : 4.6;
-      const tkW = tk < cell.w * 0.35 ? tk : cell.w * 0.35;
-      const ca = isActive ? 0.94 : isHover ? 0.76 : 0.28;
-      const cc = isActive ? 1 : 0;
-      setSeg(_tvCradleSegs, 0, fx0, colBot - tk, fx0, colBot, ca, cc);
-      setSeg(_tvCradleSegs, 1, fx0, colBot, fx0 + tkW, colBot, ca, cc);
-      setSeg(_tvCradleSegs, 2, fx1 - tkW, colBot, fx1, colBot, ca, cc);
-      setSeg(_tvCradleSegs, 3, fx1, colBot, fx1, colBot - tk, ca, cc);
-      s = traceInto(_tvCradleSegs, nCradle, s);
-    }
-
-    // Living SDR vertical RF tri-carrier & waterfall analyzer column
-    const oscA = 0.5 + 0.5 * Math.sin(t * sig.spd * 1.4 + sig.phase);
-    const oscB = 0.5 + 0.5 * Math.cos(t * 2.05 - c * 0.47 + sig.phase * 0.6);
-    const sideOscL = 0.56 + 0.32 * (0.5 + 0.5 * Math.sin(t * sig.spd * 1.85 + sig.phase + 1.1));
-    const sideOscR = 0.54 + 0.34 * (0.5 + 0.5 * Math.cos(t * sig.spd * 1.72 - sig.phase + 0.7));
-    const liveMod = 0.70 + 0.20 * (oscA * 0.65 + oscB * 0.35) + 0.10 * sweepBoost;
-    const envFrac = isActive
-      ? 0.97
-      : clamp(sig.durNorm * liveMod + (isHover ? 0.14 : 0) + carrProx * 0.15, 0.24, 0.94);
-
-    const lanes = tvMob ? 2 : 3;
-    const nStrata = Math.max(4, Math.ceil(nWave / lanes));
-    const lanePitch = tvMob
-      ? Math.max(1.2, Math.min(2.3, cell.w * 0.24))
-      : Math.max(4.5, Math.min(9.2, cell.w * 0.27));
-
-    for (let j = 0; j < nWave && s < N; j++) {
-      const row = (j / lanes) | 0;
-      const laneIdx = j % lanes;
-      const v = (row + 0.5) / nStrata; // 0 bottom -> 1 top
-
-      if (isActive) {
-        // Active tuned band: precision tri-carrier column fills 0% -> 100% in #ff5a1f orange
-        const sy = colBot - v * colH * 0.97;
-        const filled = v <= prog + 0.015;
-        const atMeniscus = Math.abs(v - prog) <= (1.15 / nStrata);
-        const wavePh = v * TAU * sig.freqA * 0.45 - t * sig.spd * 2.4 + sig.phase;
-        let sx, ang;
-        if (lanes === 3) {
-          const ln = laneIdx - 1; // -1 left sideband, 0 main carrier, +1 right sideband
-          const jitter = atMeniscus ? 1.18 : (0.90 + 0.10 * Math.sin(wavePh));
-          sx = cell.cx + ln * lanePitch * jitter;
-          ang = atMeniscus ? 0 : (ln === 0 ? Math.PI * 0.5 : 0);
-        } else {
-          const ln = laneIdx === 0 ? -1 : 1;
-          sx = cell.cx + ln * lanePitch * (atMeniscus ? 1.25 : 0.92);
-          ang = 0;
-        }
-        const wa = atMeniscus ? 1.0 : filled ? 0.96 : 0.48;
-        const wc = (atMeniscus || filled) ? 1 : 0;
-        put(s++, sx, sy, ang, wa, wc);
-      } else {
-        // Precision shortwave RF carrier + sideband analyzer bars with waterfall ripple
-        let laneScale = 1.0;
-        let sx, ang;
-        if (lanes === 3) {
-          const ln = laneIdx - 1;
-          laneScale = ln === 0 ? 1.0 : (ln < 0 ? sideOscL : sideOscR);
-          sx = cell.cx + ln * lanePitch;
-          ang = 0; // Crisp horizontal LED spectrum analyzer strata
-        } else {
-          const ln = laneIdx === 0 ? -1 : 1;
-          sx = cell.cx + ln * lanePitch;
-          ang = 0;
-        }
-
-        const isPeakCap = row === nStrata - 1 && (lanes === 2 || laneIdx === 1);
-        const hFrac = clamp(envFrac * laneScale, 0.16, 0.95);
-        let sy;
-        if (isPeakCap) {
-          // Floating RF carrier peak cap hovering just above the column crest
-          const floatGap = (tvMob ? 3.2 : 4.6) + 1.4 * oscA;
-          sy = Math.max(colTop, colBot - hFrac * colH - floatGap);
-        } else {
-          const vBar = (row + 0.5) / Math.max(1, nStrata - 1);
-          const fall = ((vBar - t * 0.22 * sig.spd) % 1 + 1) % 1;
-          const micro = (fall - 0.5) * 0.6;
-          sy = clamp(colBot - vBar * colH * hFrac + micro, colTop + 2, colBot);
-        }
-
-        const waterfallPulse = 0.5 + 0.5 * Math.sin(v * 11 + t * sig.spd * 2.6 + sig.phase);
-        const wa = isPeakCap
-          ? (isHover ? 0.98 : 0.84)
-          : isHover
-            ? (0.74 + 0.24 * v)
-            : clamp((0.34 + 0.34 * v + 0.12 * waterfallPulse) * (laneScale > 0.95 ? 1.0 : 0.78) + carrProx * 0.24 + sweepBoost * 0.14, 0.24, 0.92);
-        const wc = (isPeakCap && (isHover || carrProx > 0.35 || sweepBoost > 0.62 || sig.durNorm > 0.86))
-          || (isHover && v > 0.82) ? 1 : 0;
-        put(s++, sx, sy, isPeakCap ? 0 : ang, wa, wc);
-      }
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // 3A. Physical Sliding Nanobot Tuning Head Carriage (8.0%)
-  //     Mechanical caliper jaws + vernier crosshair loupe + orange needle + rail sparks
-  // -------------------------------------------------------------------------
-  const baseCellW = cells[0].w;
-  const carrHalfW = tvMob ? Math.max(7.5, baseCellW * 0.78) : Math.max(19.5, baseCellW * 0.58);
-  const jawHalfW = carrHalfW * (tvMob ? 1.55 : 1.42);
-  const hornBaseHalf = tvMob ? 16.5 : 31.0;
-  const hornTipHalf = tvMob ? 8.5 : 15.5;
-  const topThroatY = scrubberY - 3.5;
-  const jawTopY = matY - 3.5;
-  const jawBotY = matY + matH + 3.5;
-  const ptrBotY = matY + matH + 8.5;
-
-  const nJaws = Math.round(nCarriage * 0.34);
-  const nRailsC = Math.round(nCarriage * 0.28);
-  const nNeedle = Math.round(nCarriage * 0.24);
-  const nSparks = Math.max(12, nCarriage - nJaws - nRailsC - nNeedle);
-
-  // Upper & lower mechanical caliper jaws + beveled emitter throat shoulders
-  setSeg(_tvJawSegs, 0, carrXNow - jawHalfW, jawTopY, carrXNow - carrHalfW, jawTopY, 0.95, 0);
-  setSeg(_tvJawSegs, 1, carrXNow - carrHalfW, jawTopY, carrXNow - hornBaseHalf, topThroatY, 0.96, 1);
-  setSeg(_tvJawSegs, 2, carrXNow - hornBaseHalf, topThroatY, carrXNow + hornBaseHalf, topThroatY, 0.98, 1);
-  setSeg(_tvJawSegs, 3, carrXNow + hornBaseHalf, topThroatY, carrXNow + carrHalfW, jawTopY, 0.96, 1);
-  setSeg(_tvJawSegs, 4, carrXNow + carrHalfW, jawTopY, carrXNow + jawHalfW, jawTopY, 0.95, 0);
-  setSeg(_tvJawSegs, 5, carrXNow - jawHalfW, jawBotY, carrXNow + jawHalfW, jawBotY, 0.95, 0);
-  setSeg(_tvJawSegs, 6, carrXNow - carrHalfW * 0.55, jawBotY, carrXNow, ptrBotY, 0.98, 1);
-  setSeg(_tvJawSegs, 7, carrXNow, ptrBotY, carrXNow + carrHalfW * 0.55, jawBotY, 0.98, 1);
-  s = traceInto(_tvJawSegs, nJaws, s);
-
-  // Left & right vertical vernier caliper window rails + inward crosshair ticks
-  const tkIn = tvMob ? 2.6 : 4.8;
-  const railSegs = [
-    [carrXNow - carrHalfW, jawTopY, carrXNow - carrHalfW, jawBotY, 0.92, 0],
-    [carrXNow + carrHalfW, jawTopY, carrXNow + carrHalfW, jawBotY, 0.92, 0],
-  ];
-  for (let g = 1; g <= 3; g++) {
-    const gy = lerp(jawTopY + 14, jawBotY - 6, g * 0.25);
-    const isMid = g === 2 ? 1 : 0;
-    railSegs.push([carrXNow - carrHalfW, gy, carrXNow - carrHalfW + tkIn, gy, 0.94, isMid]);
-    railSegs.push([carrXNow + carrHalfW - tkIn, gy, carrXNow + carrHalfW, gy, 0.94, isMid]);
-  }
-  s = traceInto(railSegs, nRailsC, s);
-
-  // Glowing #ff5a1f center indicator hairline needle + sliding vernier crosshair loupe
-  const needleTop = matY + (tvMob ? 13 : 16);
-  const needleBot = matY + matH - 2;
-  const loupeR = tvMob ? 5.2 : 9.2;
-  const loupeY = clamp(lerp(needleBot - loupeR - 2, needleTop + loupeR + 2, prog), needleTop + loupeR, needleBot - loupeR);
-  const nLoupe = Math.round(nNeedle * 0.46);
-  const nHair = Math.max(8, nNeedle - nLoupe);
-
-  for (let i = 0; i < nLoupe; i++) {
-    const th = (i / nLoupe) * TAU + t * 2.2;
-    put(s++, carrXNow + Math.cos(th) * loupeR, loupeY + Math.sin(th) * loupeR, th + Math.PI * 0.5, 0.98, 1);
-  }
-  const hairSegs = [];
-  if (loupeY - loupeR > needleTop + 2) {
-    hairSegs.push([carrXNow, needleTop, carrXNow, loupeY - loupeR, 1.0, 1]);
-  }
-  if (needleBot > loupeY + loupeR + 2) {
-    hairSegs.push([carrXNow, loupeY + loupeR, carrXNow, needleBot, 1.0, 1]);
-  }
-  hairSegs.push([carrXNow - loupeR * 1.45, loupeY, carrXNow - loupeR * 0.55, loupeY, 1.0, 1]);
-  hairSegs.push([carrXNow + loupeR * 0.55, loupeY, carrXNow + loupeR * 1.45, loupeY, 1.0, 1]);
-  s = traceInto(hairSegs, nHair, s);
-
-  // Analog rail friction sparks when carriage is sliding, or magnetic throat ring when settled
-  const carrVel = G.tv.carrV || 0;
-  const absVel = Math.abs(carrVel);
-  const sparkDrive = clamp((absVel - 22) / 280, 0, 1);
-  if (sparkDrive > 0.03 || scrubDragging) {
-    const trailDir = carrVel >= 0 ? -1 : 1;
-    const reach = (tvMob ? 18 : 42) * Math.max(0.32, sparkDrive);
-    for (let i = 0; i < nSparks && s < N; i++) {
-      const f = ((i / nSparks) + t * 4.8) % 1;
-      const isTop = (i & 1) === 0;
-      const baseX = carrXNow + trailDir * jawHalfW;
-      const baseY = isTop ? jawTopY : jawBotY;
-      const sx = baseX + trailDir * f * reach * (0.6 + 0.5 * ((i * 7) % 5) / 4);
-      const arcY = (isTop ? -1 : 1) * (f * (8 + 14 * sparkDrive) * Math.sin(f * Math.PI) + ((i % 3) - 1) * 2.2);
-      const sy = baseY + arcY;
-      const sang = Math.atan2(arcY, trailDir * Math.max(4, f * reach));
-      put(s++, sx, sy, sang, clamp(1.05 - f * 0.78, 0.22, 1.0), 1);
-    }
-  } else {
-    for (let i = 0; i < nSparks && s < N; i++) {
-      const u = ((i + 0.5) / nSparks) * 2 - 1;
-      const sx = carrXNow + u * (hornBaseHalf * 0.88);
-      const sy = topThroatY - 2.0 * Math.cos(u * Math.PI * 0.5) + Math.sin(u * 9 - t * 7.5) * 1.1;
-      put(s++, sx, sy, 0, 0.94, 1);
-    }
-  }
-
-  // -------------------------------------------------------------------------
-  // 3B. Twin Symmetrical Converging Bezier Waveguide Horns & Plasma Funnel (12.0%)
-  //     Zero-allocation scalar evaluator preserves exact horn width across full sweep
-  // -------------------------------------------------------------------------
-  const y0H = topThroatY;
-  const y3H = y + h + 3.2;
-  const spX0 = carrXNow, spY0 = y0H;
-  const spX1 = lerp(carrXNow, cx, 0.10), spY1 = lerp(y0H, y3H, 0.52);
-  const spX2 = lerp(cx, carrXNow, 0.10), spY2 = lerp(y0H, y3H, 0.48);
-  const spX3 = cx, spY3 = y3H;
-  const bellAmp = tvMob ? 4.5 : 9.0;
-
-  const evalHornSlice = (u) => {
-    const m = 1 - u, m2 = m * m, u2 = u * u;
-    const bx = m2 * m * spX0 + 3 * m2 * u * spX1 + 3 * m * u2 * spX2 + u2 * u * spX3;
-    const by = m2 * m * spY0 + 3 * m2 * u * spY1 + 3 * m * u2 * spY2 + u2 * u * spY3;
-    const tx = 3 * m2 * (spX1 - spX0) + 6 * m * u * (spX2 - spX1) + 3 * u2 * (spX3 - spX2);
-    const ty = 3 * m2 * (spY1 - spY0) + 6 * m * u * (spY2 - spY1) + 3 * u2 * (spY3 - spY2);
-    const tl = Math.sqrt(tx * tx + ty * ty) || 1;
-    const nx = -ty / tl, ny = tx / tl;
-    const tilt = 0.78 * Math.sin(u * Math.PI);
-    let ox = 1 + (nx - 1) * tilt;
-    let oy = ny * tilt;
-    const ol = Math.sqrt(ox * ox + oy * oy) || 1;
-    ox /= ol; oy /= ol;
-    const su = Math.sqrt(u);
-    const u75 = su * Math.sqrt(su);
-    const hw = hornBaseHalf + (hornTipHalf - hornBaseHalf) * (u75 * 0.92 + su * 0.08) + bellAmp * Math.sin(u75 * Math.PI);
-    _hlx = bx - ox * hw; _hly = by - oy * hw;
-    _hrx = bx + ox * hw; _hry = by + oy * hw;
-    _hox = ox; _hoy = oy;
-  };
-
-  const hasSurge = surge >= 0 && surge <= 1.34;
-  const nManifold = Math.round(nHorns * 0.13);
-  const nWalls = Math.round(nHorns * 0.33);
-  const nRibs = Math.round(nHorns * 0.13);
-  const nPlasma = Math.max(24, nHorns - nManifold - nWalls - nRibs);
-
-  // Monitor bottom-center optical intake manifold
-  const dstFlare = 1 + (hasSurge && surge > 0.66 ? 0.72 * Math.sin(clamp((surge - 0.66) / 0.56, 0, 1) * Math.PI) : 0);
-  const manW = (tvMob ? 22 : 40) * dstFlare;
-  const x3L = cx - hornTipHalf, x3R = cx + hornTipHalf;
-  setSeg(_tvManSegs, 0, cx - manW, y + h + 1.8, x3L, y3H + 2.6, 0.96, 1);
-  setSeg(_tvManSegs, 1, x3L, y3H + 2.6, x3R, y3H + 2.6, 1.0, 1);
-  setSeg(_tvManSegs, 2, x3R, y3H + 2.6, cx + manW, y + h + 1.8, 0.96, 1);
-  setSeg(_tvManSegs, 3, cx - manW * 0.74, y + h + 0.8, cx + manW * 0.74, y + h + 0.8, 0.98, 1);
-  s = traceInto(_tvManSegs, nManifold, s);
-
-  // Twin parabolic Bezier waveguide horn walls (Left Horn + Right Horn)
-  const perWall = nWalls >> 1;
-  const flareK = tvMob ? 4.5 : 7.5;
-  for (let wSide = 0; wSide < 2; wSide++) {
-    const wCnt = wSide === 0 ? perWall : (nWalls - perWall);
-    const invW = 1 / Math.max(1, wCnt);
-    const sgn = wSide === 0 ? -1 : 1;
-    for (let i = 0; i < wCnt && s < N; i++) {
-      const u = (i + 0.5) * invW;
-      evalHornSlice(u);
-      const wx = wSide === 0 ? _hlx : _hrx;
-      const wy = wSide === 0 ? _hly : _hry;
-      const sBump = hasSurge ? Math.exp(-((u - surge) * (u - surge)) * 50) : 0;
-      const flare = sgn * (sBump * flareK + Math.sin(u * 20 - t * 8.2 + wSide) * 0.75);
-      const isOrange = sBump > 0.24 || ((i % 6 === 0) && Math.sin(u * 12 - t * 7.0) > 0.25);
-      SX[s] = wx + _hox * flare;
-      SY[s] = wy + _hoy * flare;
-      SA[s] = 0.64 + sBump * 0.36 > 1 ? 1 : 0.64 + sBump * 0.36;
-      SC[s] = isOrange ? 1 : 0; s++;
-    }
-  }
-
-  // Transverse curved waveguide standing-wave harmonic ribs bridging Left & Right horns
-  const nRungs = tvMob ? 7 : 10;
-  const perRung = Math.max(3, Math.floor(nRibs / nRungs));
-  const bowMax = tvMob ? 1.8 : 3.0;
-  for (let r = 0; r < nRungs; r++) {
-    const u = (r + 0.6) / (nRungs + 0.4);
-    evalHornSlice(u);
-    const lx = _hlx, ly = _hly, rx = _hrx, ry = _hry;
-    const rCnt = r === nRungs - 1 ? Math.max(0, (s < N ? nRibs - perRung * (nRungs - 1) : 0)) : perRung;
-    const invR = 1 / Math.max(1, rCnt);
-    const sBump = hasSurge ? Math.exp(-((u - surge) * (u - surge)) * (1 / 0.024)) : 0;
-    const alR = clamp(0.28 + sBump * 0.68, 0.22, 0.96);
-    const cR = sBump > 0.26 ? 1 : 0;
-    for (let k = 0; k < rCnt && s < N; k++) {
-      const f = (k + 0.5) * invR;
-      SX[s] = lx + (rx - lx) * f;
-      SY[s] = ly + (ry - ly) * f - Math.sin(f * Math.PI) * bowMax;
-      SA[s] = alR; SC[s] = cR; s++;
-    }
-  }
-
-  // 5-strand braided #ff5a1f optical packet ribbon funneling upward inside the twin horns
-  const strands = 5;
-  const invPl = 1 / nPlasma;
-  for (let j = 0; j < nPlasma && s < N; j++) {
-    const st = j % strands;
-    const u0 = (j + 0.5) * invPl;
-    const u = clamp(u0 + 0.016 * Math.sin(u0 * 22 - t * 11.2 + st * 1.25), 0.003, 0.997);
-    evalHornSlice(u);
-
-    const sBump = hasSurge ? Math.exp(-((u0 - surge) * (u0 - surge)) * (1 / 0.024)) : 0;
-    const braid = Math.sin(u0 * TAU * 2.8 - t * 8.6 + (st / strands) * TAU);
-    const k = clamp(0.5 + braid * (0.37 + sBump * 0.05), 0.10, 0.90);
-    const pktWave = 0.5 + 0.5 * Math.sin(u0 * TAU * 4.5 - t * 11.6 + st * 0.85);
-    const isPkt = pktWave > 0.30;
-    SX[s] = _hlx + (_hrx - _hlx) * k;
-    SY[s] = _hly + (_hry - _hly) * k;
-    SA[s] = sBump > 0.18 ? 1.0 : isPkt ? (0.76 + 0.24 * pktWave) : 0.32;
-    SC[s] = (isPkt || sBump > 0.16) ? 1 : 0; s++;
-  }
-
-  // -------------------------------------------------------------------------
-  // 4. Hover Scout Vernier Caliper / Top Calibration Guard Rail (6.0%)
-  // -------------------------------------------------------------------------
-  if (hoverChan >= 0 && hoverChan < cells.length && hoverChan !== chanIdx) {
-    const hc = cells[hoverChan];
-    const padXSc = tvMob ? 2.4 : 3.2;
-    const padYSc = 5.5;
-    const sx0 = hc.x - padXSc, sx1 = hc.x + hc.w + padXSc;
-    const sy0 = hc.y - padYSc, sy1 = hc.y + hc.h + padYSc;
-    const forkH = tvMob ? 4.5 : 7.0;
-
-    const nCaliper = Math.round(nScout * 0.74);
-    const nPin = Math.max(8, nScout - nCaliper);
-
-    const calSegs = [
-      // Upper & lower vernier scout forks
-      [sx0, sy0 + forkH, sx0, sy0, 0.96, 1],
-      [sx0, sy0, sx1, sy0, 0.96, 1],
-      [sx1, sy0, sx1, sy0 + forkH, 0.96, 1],
-      [sx0, sy1 - forkH, sx0, sy1, 0.96, 1],
-      [sx0, sy1, sx1, sy1, 0.96, 1],
-      [sx1, sy1, sx1, sy1 - forkH, 0.96, 1],
-      // Left & right vertical sighting hairlines
-      [sx0, sy0 + forkH + 3, sx0, sy1 - forkH - 3, 0.72, 0],
-      [sx1, sy0 + forkH + 3, sx1, sy1 - forkH - 3, 0.72, 0],
-    ];
-    s = traceInto(calSegs, nCaliper, s);
-
-    // Breathing top & bottom #ff5a1f orange lock-on sighting needles
-    const breathe = 1.6 * Math.sin(t * 7.4);
-    for (let i = 0; i < nPin && s < N; i++) {
-      const isTop = (i & 1) === 0;
-      const rank = i >> 1;
-      const perSide = Math.max(1, Math.ceil(nPin * 0.5));
-      const d = 2.5 + ((rank + 0.5) / perSide) * (tvMob ? 6.5 : 9.5) + breathe;
-      put(
-        s++,
-        hc.cx,
-        isTop ? (sy0 - d) : (sy1 + d),
-        Math.PI * 0.5,
-        0.98,
-        1
-      );
-    }
-  } else {
-    // Standby precision calibration rail perched along (scrubberY + matY) * 0.5
-    // Ready to drop directly onto any hovered band without crossing waterfall columns!
-    const guardY = (scrubberY + matY) * 0.5 + 1.5;
-    const patrol = (t * 0.16) % 1;
-    for (let i = 0; i < nScout && s < N; i++) {
-      const u = (i + 0.5) / nScout;
-      const sx = matX + u * matW;
-      let dp = Math.abs(((u * 3) % 1) - patrol);
-      if (dp > 0.5) dp = 1 - dp;
-      const isLead = dp < 0.036;
-      const nearCarr = Math.abs(sx - carrXNow) < bandPitch * 1.1;
-      put(s++, sx, guardY, 0, isLead ? 0.88 : nearCarr ? 0.52 : 0.18, isLead ? 1 : 0);
-    }
-  }
-
-  fillRemainder(s);
-}
-
-// ---------------------------------------------------------------------------
 // 11. Formation switching & congruent Hilbert assignment
 // ---------------------------------------------------------------------------
 let act = 0; // 0 = idle gallery, 1..5 = hovered/focused project
@@ -5457,8 +4261,7 @@ function syncIdleClock(nowMs = performance.now(), allowMorph = true) {
 }
 
 function computeSlots(t, dt) {
-  if (G.page === 'tv') tvSlots(t);
-  else if (act === 0) IDLE_FORMS[idleIdx](t);
+  if (act === 0) IDLE_FORMS[idleIdx](t);
   else PROJECT_FORMS[act - 1](t);
 
   if (dt > 0) {
@@ -5502,9 +4305,9 @@ function assign(t, wave = true) {
 
   morphCount++;
   const sign = (morphCount & 1) ? 1 : -1;
-  const cx = G.page === 'tv' ? G.tv.cx : G.cx;
-  const cy = G.page === 'tv' ? G.tv.cy : G.cy;
-  const refS = G.page === 'tv' ? Math.max(G.tv.w, G.tv.h) * 0.55 : G.S * 1.6;
+  const cx = G.cx;
+  const cy = G.cy;
+  const refS = G.S * 1.6;
   const invR = 1 / Math.max(120, refS);
   const invN = 1 / Math.max(1, N);
   const mPh = morphCount * 1.3;
@@ -5588,159 +4391,9 @@ function seed() {
   }
 }
 
-function fmtClock(sec) {
-  const s = Math.max(0, Math.floor(sec));
-  const m = (s / 60) | 0;
-  const r = s % 60;
-  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
-}
-
-const TV_STORAGE_KEY = 'senkrov.looney.tv.v1';
-
-function loadTvState() {
-  try {
-    const raw = localStorage.getItem(TV_STORAGE_KEY);
-    if (!raw) return { lastIdx: 0, autoNext: true, soundOn: true, positions: {} };
-    const p = JSON.parse(raw);
-    return {
-      lastIdx: Number.isInteger(p.lastIdx) ? clamp(p.lastIdx, 0, EPISODES.length - 1) : 0,
-      autoNext: typeof p.autoNext === 'boolean' ? p.autoNext : true,
-      soundOn: typeof p.soundOn === 'boolean' ? p.soundOn : true,
-      positions: p.positions && typeof p.positions === 'object' ? p.positions : {},
-    };
-  } catch {
-    return { lastIdx: 0, autoNext: true, soundOn: true, positions: {} };
-  }
-}
-
-const tvStore = loadTvState();
-chanIdx = tvStore.lastIdx;
-
-function saveTvState() {
-  try {
-    localStorage.setItem(TV_STORAGE_KEY, JSON.stringify(tvStore));
-  } catch {}
-}
-
-let tvMediaReady = false;
-let videoLoadSeq = 0;
-let scrubLoadTimer = 0;
-let simElapsed = 0;
-let simPaused = false;
-let timeScrubbing = false;
-let timeScrubPid = -1;
-let drawerOpen = false;
-let lastPosSaveMs = 0;
-let resumeHideTimer = 0;
-
-function tryPlayVideo() {
-  if (!tvVideo || !tvMediaReady || G.page !== 'tv' || !G.tv.lit) return;
-  tvVideo.muted = !tvStore.soundOn;
-  const p = tvVideo.play();
-  if (p && typeof p.catch === 'function') {
-    p.catch(() => {
-      // Browser blocked unmuted cold autoplay prior to user gesture: fall back to muted play
-      tvVideo.muted = true;
-      syncSoundUI();
-      const p2 = tvVideo.play();
-      if (p2 && p2.catch) p2.catch(() => {});
-    });
-  }
-}
-
-function igniteTV() {
-  if (G.tv.lit || G.page !== 'tv') return;
-  G.tv.lit = true;
-  G.tv.flash = 1;
-  G.tv.surge = 0.001;
-  G.tv.scanFlash = 0.65;
-  if (tvStage) tvStage.classList.add('lit');
-  if (tvDeck) tvDeck.classList.add('lit');
-  if (tvScreen) tvScreen.style.setProperty('--tv-flash', '0.650');
-  tryPlayVideo();
-}
-
-function step(t, dt, allowVideoSample = true) {
-  if (G.page === 'tv') {
-    G.tv.timer += dt;
-    G.tv.flash = Math.max(0, G.tv.flash - dt * 3.8);
-    if (G.tv.lit && G.tv.open < 1) {
-      G.tv.open = Math.min(1, G.tv.open + dt * 2.1);
-    }
-
-    if (allowVideoSample) updateVideoEdges(t, dt);
-
-    // Advance conduit surge wave & trigger over-glass scanline flash on impact
-    if (G.tv.surge >= 0) {
-      const prevSurge = G.tv.surge;
-      G.tv.surge += dt * 2.25;
-      if (prevSurge < 0.72 && G.tv.surge >= 0.72) {
-        G.tv.scanFlash = 1.0;
-      }
-      if (G.tv.surge > 1.34) G.tv.surge = -1;
-    }
-
-    if (G.tv.scanFlash > 0) {
-      G.tv.scanFlash = Math.max(0, G.tv.scanFlash - dt * 2.6);
-      if (allowVideoSample && tvScreen) tvScreen.style.setProperty('--tv-flash', G.tv.scanFlash.toFixed(3));
-    }
-
-    // Track live episode duration & scrubber progress (or placeholder simulation clock)
-    const ep = EPISODES[clamp(chanIdx, 0, EPISODES.length - 1)];
-    let clipDur = Math.max(1, ep.runtimeSec || 415);
-    let elapsed = 0;
-
-    if (tvMediaReady && tvVideo) {
-      if (Number.isFinite(tvVideo.duration) && tvVideo.duration > 1) {
-        clipDur = tvVideo.duration;
-      }
-      elapsed = clamp(tvVideo.currentTime || 0, 0, clipDur);
-    } else {
-      if (G.tv.lit && !simPaused && !timeScrubbing && !scrubDragging) {
-        simElapsed += dt;
-        if (simElapsed >= clipDur) {
-          simElapsed = 0;
-          if (tvStore.autoNext) {
-            selectChannel((chanIdx + 1) % CLIPS.length, true, false);
-          }
-        }
-      }
-      elapsed = clamp(simElapsed, 0, clipDur);
-    }
-
-    G.tv.elapsed = elapsed;
-    G.tv.clipDur = clipDur;
-    G.tv.clipProg = clamp(elapsed / clipDur, 0, 1);
-
-    if (tvChan && (t - lastMetaAt >= 0.2 || lastMetaAt < 0)) {
-      lastMetaAt = t;
-      const tot = String(CLIPS.length).padStart(2, '0');
-      tvChan.textContent = `ep ${ep.num} / ${tot} · ${fmtClock(elapsed)} / ${fmtClock(clipDur)}`;
-      if (tvScrubHit) {
-        tvScrubHit.setAttribute('aria-valuenow', String(Math.round(G.tv.clipProg * 100)));
-      }
-    }
-
-    // Spring-damper sliding physics for the mechanical nanobot tuning head carriage
-    const acell = G.tv.cells[clamp(chanIdx, 0, CLIPS.length - 1)];
-    const targetCarrX = scrubDragging ? G.tv.scrubX : acell.cx;
-    if (!G.tv.carrReady) {
-      G.tv.carrX = targetCarrX;
-      G.tv.carrV = 0;
-      G.tv.carrReady = true;
-    } else {
-      const stiff = scrubDragging ? 440 : 195;
-      const damp = scrubDragging ? 38 : 24.5;
-      const force = (targetCarrX - G.tv.carrX) * stiff - G.tv.carrV * damp;
-      G.tv.carrV = clamp(G.tv.carrV + force * dt, -3200, 3200);
-      G.tv.carrX += G.tv.carrV * dt;
-      if (!scrubDragging && Math.abs(targetCarrX - G.tv.carrX) < 0.08 && Math.abs(G.tv.carrV) < 0.5) {
-        G.tv.carrX = targetCarrX;
-        G.tv.carrV = 0;
-      }
-    }
-  } else {
-    // Advance interactive project sub-simulations when active
+function step(t, dt, allowUpload = true) {
+  // Advance interactive project sub-simulations when active on home page
+  if (G.page !== 'tv') {
     const activeScene = act > 0 && activeProjects[act - 1] ? activeProjects[act - 1].scene : '';
     if (activeScene === 'sand') stepSand(dt, true);
     else if (activeScene === 'arcade') stepArcade(dt);
@@ -5753,12 +4406,8 @@ function step(t, dt, allowVideoSample = true) {
   for (const p of pulses) p.r += dt * 520;
   while (pulses.length && pulses[0].r > 760) pulses.shift();
   const hasPulses = pulses.length > 0;
-  const inSpectrum = G.page === 'tv'
-    && ptr.x >= G.tv.matX - 14 && ptr.x <= G.tv.matX + G.tv.matW + 14
-    && ptr.y >= G.tv.scrubberY - 16 && ptr.y <= G.tv.matY + G.tv.matH + 16;
   const ptrStrength = ptr.a * ptr.wake;
-  const hasPtr = ptrStrength > 0.008 && !drawerOpen && !scrubDragging && !timeScrubbing
-    && !(G.page === 'tv' && (hoverChan >= 0 || inSpectrum) && !ptr.down);
+  const hasPtr = G.page !== 'tv' && ptrStrength > 0.008;
   const ptrX = ptr.x, ptrY = ptr.y, p0x = ptr.px, p0y = ptr.py;
   const ptrVx = ptr.vx, ptrVy = ptr.vy;
   const ptrSpd = Math.sqrt(ptrVx * ptrVx + ptrVy * ptrVy);
@@ -5804,13 +4453,11 @@ function step(t, dt, allowVideoSample = true) {
   }
 
   // Pass 2: Hydrodynamic Cursor Slipstream + Viscoelastic Flocking Recovery + 3D Sphere Upload
-  const inst = renderer && allowVideoSample ? renderer.instData : null;
+  const inst = renderer && allowUpload ? renderer.instData : null;
   const ka = 1 - Math.exp(-dt * 11.5);
   const kg = Math.exp(-dt * 7.8);
   const kal = Math.exp(-dt * 6.8);
   const invDt = 1 / (dt > 1e-4 ? dt : 1e-4);
-  const checkDock = G.page === 'tv' && !G.tv.lit;
-  let docked = 0;
   let nextFar = 0;
   const maxC2 = cols - 2, maxR2 = rowsG - 2;
   const wLim = W - 10, hLim = H - 10;
@@ -5917,7 +4564,6 @@ function step(t, dt, allowVideoSample = true) {
       const rawDx = sxT - x, rawDy = syT - y;
       dist = Math.sqrt(rawDx * rawDx + rawDy * rawDy);
 
-      if (checkDock && dist < 26) docked++;
 
       let isFar = wasFar[i];
       if (isFar) {
@@ -6031,12 +4677,6 @@ function step(t, dt, allowVideoSample = true) {
     }
   }
   farCount = nextFar;
-
-  // Ignite the viewing screen video once the swarm has physically packed the deck
-  const wallSec = (performance.now() - G.tv.startMs) * 0.001;
-  if (checkDock && ((docked / N >= 0.66 && G.tv.timer >= 0.42) || G.tv.timer >= 0.90 || wallSec >= 1.15)) {
-    igniteTV();
-  }
 }
 
 // Canvas 2D fallback renderer (only used if WebGL is unavailable) — single-pass bucketed spherical dots
@@ -6164,53 +4804,78 @@ function setAct(i) {
   if (reduce) still();
 }
 
-function hideResumeToast() {
-  if (resumeHideTimer) {
-    clearTimeout(resumeHideTimer);
-    resumeHideTimer = 0;
-  }
-  if (tvResume) tvResume.hidden = true;
+// ---------------------------------------------------------------------------
+// 14. Categorized Rick & Morty Commercials Archive (/tv) + Public SPA Router
+// ---------------------------------------------------------------------------
+const TV_STORAGE_KEY = 'senkrov.rm.tv.v1';
+
+function fmtShortClock(sec) {
+  const s = Math.max(0, Math.round(Number.isFinite(sec) ? sec : 0));
+  const m = (s / 60) | 0;
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, '0')}`;
 }
 
-function showResumeToast(sec) {
-  if (!tvResume || !tvResumeLabel) return;
-  hideResumeToast();
-  tvResumeLabel.textContent = `resumed ${fmtClock(sec)}`;
-  tvResume.hidden = false;
-  resumeHideTimer = setTimeout(() => {
-    if (tvResume) tvResume.hidden = true;
-    resumeHideTimer = 0;
-  }, 5000);
+function loadTvState() {
+  try {
+    const raw = localStorage.getItem(TV_STORAGE_KEY);
+    if (!raw) return { lastId: COMMERCIALS[0]?.id || '', category: 'all', autoNext: true, soundOn: true };
+    const p = JSON.parse(raw);
+    const validCat = COMMERCIAL_CATEGORIES.some((c) => c.id === p.category) ? p.category : 'all';
+    return {
+      lastId: typeof p.lastId === 'string' ? p.lastId : '',
+      category: validCat,
+      autoNext: typeof p.autoNext === 'boolean' ? p.autoNext : true,
+      soundOn: typeof p.soundOn === 'boolean' ? p.soundOn : true,
+    };
+  } catch {
+    return { lastId: COMMERCIALS[0]?.id || '', category: 'all', autoNext: true, soundOn: true };
+  }
 }
 
-function saveCurrentVideoProgress(force = false) {
-  if (!tvMediaReady || !tvVideo) return;
-  const now = performance.now();
-  if (!force && now - lastPosSaveMs < 2000) return;
-  lastPosSaveMs = now;
+const tvStore = loadTvState();
+let activeCat = tvStore.category;
+let chanIdx = Math.max(
+  0,
+  COMMERCIALS.findIndex((c) => c.id === tvStore.lastId)
+);
+let staticTimer = 0;
 
-  const ep = EPISODES[clamp(chanIdx, 0, EPISODES.length - 1)];
-  const cur = tvVideo.currentTime || 0;
-  const dur = Number.isFinite(tvVideo.duration) ? tvVideo.duration : ep.runtimeSec;
-  if (cur <= 4) return;
+function saveTvState() {
+  try {
+    localStorage.setItem(TV_STORAGE_KEY, JSON.stringify(tvStore));
+  } catch {}
+}
 
-  if (dur > 0 && cur >= dur - 8) {
-    if (tvStore.positions[ep.slug]) {
-      delete tvStore.positions[ep.slug];
-      saveTvState();
-    }
-    return;
-  }
-  tvStore.positions[ep.slug] = { time: Math.floor(cur), duration: Math.floor(dur || ep.runtimeSec) };
-  saveTvState();
+function getFilteredCommercials() {
+  if (activeCat === 'all') return COMMERCIALS;
+  return COMMERCIALS.filter((c) => c.category === activeCat);
+}
+
+function triggerStaticFlash() {
+  if (!tvStatic || reduce) return;
+  clearTimeout(staticTimer);
+  tvStatic.classList.add('flash');
+  staticTimer = setTimeout(() => {
+    tvStatic.classList.remove('flash');
+  }, 170);
+}
+
+function syncPlayUI() {
+  if (!tvPlay) return;
+  const playing = Boolean(tvVideo && !tvVideo.paused && !tvVideo.ended);
+  tvPlay.textContent = playing ? 'pause' : 'play';
+  tvPlay.classList.toggle('live', playing);
 }
 
 function syncSoundUI() {
   if (!tvMute) return;
-  const on = tvMediaReady && tvVideo ? !tvVideo.muted : tvStore.soundOn;
-  tvMute.textContent = on ? 'sound on' : 'sound off';
-  tvMute.setAttribute('aria-pressed', String(on));
-  tvMute.classList.toggle('live', on);
+  const soundOn = tvVideo && tvVideo.getAttribute('src')
+    ? (!tvVideo.muted && tvVideo.volume > 0)
+    : tvStore.soundOn;
+  tvMute.textContent = soundOn ? 'sound on' : 'muted';
+  tvMute.setAttribute('aria-pressed', String(soundOn));
+  tvMute.classList.toggle('live', soundOn);
 }
 
 function syncAutoNextUI() {
@@ -6220,199 +4885,230 @@ function syncAutoNextUI() {
   tvAutoNext.classList.toggle('live', tvStore.autoNext);
 }
 
-function syncPlaceholderUI() {
-  const ep = EPISODES[clamp(chanIdx, 0, EPISODES.length - 1)];
-  const tot = String(EPISODES.length).padStart(2, '0');
-  if (phKicker) {
-    phKicker.textContent = `ep ${ep.num} / ${tot} · ${ep.series.toLowerCase()} · ${ep.year}`;
-  }
-  if (phTitle) phTitle.textContent = ep.title;
-  if (phCast) {
-    phCast.textContent = `${ep.characters.join(' · ').toLowerCase()} — dir. ${ep.director.toLowerCase()} · ${ep.runtime}`;
-  }
-  if (phNotes) phNotes.textContent = ep.notes;
-  if (phPath) phPath.textContent = ep.src;
+function syncTimeUI() {
+  if (!tvTime) return;
+  const clip = COMMERCIALS[chanIdx] || COMMERCIALS[0];
+  const dur = tvVideo && Number.isFinite(tvVideo.duration) && tvVideo.duration > 0
+    ? tvVideo.duration
+    : (clip?.durationSeconds || 0);
+  const cur = tvVideo && Number.isFinite(tvVideo.currentTime)
+    ? clamp(tvVideo.currentTime, 0, dur || 0)
+    : 0;
+  tvTime.textContent = `${fmtShortClock(cur)} / ${fmtShortClock(dur)}`;
 }
 
-function loadEpisodeMedia(idx) {
-  if (!tvVideo || !IS_DEV_HOST) return;
-  const ep = EPISODES[clamp(idx, 0, EPISODES.length - 1)];
-  const seq = ++videoLoadSeq;
-
-  tvMediaReady = false;
-  hideResumeToast();
-  tvVideo.pause();
-  tvVideo.hidden = true;
-  if (tvPlaceholder) tvPlaceholder.hidden = false;
-  if (phStatus) phStatus.textContent = 'probing local mp4...';
-
-  const saved = tvStore.positions[ep.slug];
-  simElapsed = saved && saved.time > 4 ? saved.time : 0;
-  simPaused = false;
-
-  tvVideo.src = ep.src;
-  tvVideo.muted = !tvStore.soundOn;
-  tvVideo.load();
-
-  const onLoaded = () => {
-    cleanup();
-    if (seq !== videoLoadSeq) return;
-    tvMediaReady = true;
-    if (tvPlaceholder) tvPlaceholder.hidden = true;
-    tvVideo.hidden = false;
-
-    const dur = Number.isFinite(tvVideo.duration) ? tvVideo.duration : ep.runtimeSec;
-    if (saved && saved.time > 4 && (!dur || saved.time < dur - 8)) {
-      try {
-        tvVideo.currentTime = saved.time;
-        showResumeToast(saved.time);
-      } catch {}
-    }
-    syncSoundUI();
-    if (G.page === 'tv' && G.tv.lit) {
-      tryPlayVideo();
-    }
-  };
-
-  const onErr = () => {
-    cleanup();
-    if (seq !== videoLoadSeq) return;
-    tvMediaReady = false;
-    tvVideo.hidden = true;
-    if (tvPlaceholder) tvPlaceholder.hidden = false;
-    if (phStatus) phStatus.textContent = 'standby · awaiting mp4';
-    syncSoundUI();
-  };
-
-  function cleanup() {
-    tvVideo.removeEventListener('loadedmetadata', onLoaded);
-    tvVideo.removeEventListener('error', onErr);
-  }
-
-  tvVideo.addEventListener('loadedmetadata', onLoaded);
-  tvVideo.addEventListener('error', onErr);
+function syncNowPlayingUI() {
+  const clip = COMMERCIALS[chanIdx] || COMMERCIALS[0];
+  if (!clip) return;
+  if (tvNowCh) tvNowCh.textContent = clip.channel.toLowerCase();
+  if (tvNowTitle) tvNowTitle.textContent = clip.title.toLowerCase();
+  if (tvNowEp) tvNowEp.textContent = clip.seasonEpisode;
+  if (tvNowCat) tvNowCat.textContent = clip.categoryLabel;
+  syncTimeUI();
 }
 
-function syncVernierReadout() {
-  const ep = EPISODES[clamp(chanIdx, 0, CLIPS.length - 1)];
-  if (tvVLeft) tvVLeft.textContent = `ep ${ep.num} · ${ep.year}`;
-  if (tvVRight) tvVRight.textContent = `${ep.runtime} · ${EPISODES.length} eps`;
-  if (!tvFreqLive) return;
+function renderCategoryTabs() {
+  if (!tvCats) return;
+  tvCats.textContent = '';
+  const frag = document.createDocumentFragment();
+  for (const cat of COMMERCIAL_CATEGORIES) {
+    const isOn = cat.id === activeCat;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `cat-tab${isOn ? ' on' : ''}`;
+    btn.dataset.category = cat.id;
+    btn.setAttribute('role', 'tab');
+    btn.setAttribute('aria-selected', String(isOn));
 
-  const chars = ep.characters.join(', ').toLowerCase();
-  if (hoverChan >= 0 && hoverChan !== chanIdx && EPISODES[hoverChan]) {
-    const hEp = EPISODES[hoverChan];
-    tvFreqLive.textContent = G.tv.mobile
-      ? `scout · ep ${hEp.num} · ${hEp.title.toLowerCase()}`
-      : `${ep.title.toLowerCase()} (${ep.year})  /  scout · ep ${hEp.num} · ${hEp.title.toLowerCase()} (${hEp.year})`;
-  } else {
-    tvFreqLive.textContent = G.tv.mobile
-      ? `ep ${ep.num} · ${ep.title.toLowerCase()}`
-      : `${ep.title.toLowerCase()} · ${chars}`;
+    const lbl = document.createElement('span');
+    lbl.className = 'cat-label';
+    lbl.textContent = cat.label;
+
+    const badge = document.createElement('span');
+    badge.className = 'cat-badge';
+    badge.textContent = String(cat.count);
+
+    btn.append(lbl, badge);
+    btn.addEventListener('click', () => setCategory(cat.id));
+    frag.appendChild(btn);
+  }
+  tvCats.appendChild(frag);
+}
+
+function renderCommercialList(scrollActive = false) {
+  if (!tvList) return;
+  const list = getFilteredCommercials();
+  const catMeta = COMMERCIAL_CATEGORIES.find((c) => c.id === activeCat);
+  if (tvListLabel) {
+    tvListLabel.textContent = activeCat === 'all' ? 'all commercials' : (catMeta?.label || activeCat);
+  }
+  if (tvListCount) {
+    tvListCount.textContent = `${list.length} ${list.length === 1 ? 'clip' : 'clips'}`;
+  }
+
+  tvList.textContent = '';
+  const frag = document.createDocumentFragment();
+  let activeEl = null;
+
+  for (const clip of list) {
+    const isOn = clip.index === chanIdx;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `comm-item${isOn ? ' on' : ''}`;
+    btn.dataset.index = String(clip.index);
+    btn.dataset.id = clip.id;
+    btn.dataset.category = clip.category;
+    btn.setAttribute('role', 'option');
+    btn.setAttribute('aria-selected', String(isOn));
+
+    const topRow = document.createElement('div');
+    topRow.className = 'comm-top';
+
+    const left = document.createElement('div');
+    left.className = 'comm-left';
+
+    const ch = document.createElement('span');
+    ch.className = 'comm-ch';
+    ch.textContent = `${isOn ? '\u25b6 ' : ''}${clip.channel.toLowerCase()}`;
+
+    const title = document.createElement('span');
+    title.className = 'comm-title';
+    title.textContent = clip.title.toLowerCase();
+
+    left.append(ch, title);
+
+    const dur = document.createElement('span');
+    dur.className = 'comm-dur';
+    dur.textContent = clip.durationFormatted;
+
+    topRow.append(left, dur);
+
+    const subRow = document.createElement('div');
+    subRow.className = 'comm-sub';
+
+    const ep = document.createElement('span');
+    ep.className = 'comm-ep';
+    ep.textContent = clip.seasonEpisode;
+
+    const cat = document.createElement('span');
+    cat.textContent = `\u00b7 ${clip.categoryLabel}`;
+
+    subRow.append(ep, cat);
+    btn.append(topRow, subRow);
+
+    btn.addEventListener('click', () => {
+      selectCommercial(clip.index, { flash: clip.index !== chanIdx, autoPlay: true });
+    });
+
+    if (isOn) activeEl = btn;
+    frag.appendChild(btn);
+  }
+
+  tvList.appendChild(frag);
+  if (scrollActive && activeEl) {
+    activeEl.scrollIntoView({ block: 'nearest' });
   }
 }
 
-function syncChannelUI() {
-  const ep = EPISODES[clamp(chanIdx, 0, CLIPS.length - 1)];
-  const tot = String(CLIPS.length).padStart(2, '0');
-  const dur = G.tv.clipDur || ep.runtimeSec;
-  if (tvChan) {
-    tvChan.textContent = `ep ${ep.num} / ${tot} · ${fmtClock(G.tv.elapsed || 0)} / ${fmtClock(dur)}`;
-  }
-  syncPlaceholderUI();
-  syncVernierReadout();
-  for (let i = 0; i < chBtns.length; i++) {
-    const on = i === chanIdx;
-    const hov = i === hoverChan && !on;
-    const muteNear = Math.abs(i - chanIdx) === 1 || (hoverChan >= 0 && Math.abs(i - hoverChan) === 1);
-    const btn = chBtns[i];
-    btn.classList.toggle('on', on);
-    btn.classList.toggle('hov', hov);
-    btn.classList.toggle('tick-mute', muteNear);
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  }
-  if (drawerOpen) renderDrawerList();
-}
-
-function selectChannel(idx, triggerSurge = true, isScrub = false) {
-  const nextIdx = ((idx % CLIPS.length) + CLIPS.length) % CLIPS.length;
-  if (nextIdx !== chanIdx) {
-    saveCurrentVideoProgress(true);
-  }
-  chanIdx = nextIdx;
-  tvStore.lastIdx = chanIdx;
+function setCategory(catId) {
+  if (!COMMERCIAL_CATEGORIES.some((c) => c.id === catId)) catId = 'all';
+  activeCat = catId;
+  tvStore.category = catId;
   saveTvState();
 
-  lastMetaAt = -1;
-  lastSampledVidTime = -1;
-  const ep = EPISODES[chanIdx];
-  const saved = tvStore.positions[ep.slug];
-  simElapsed = saved && saved.time > 4 ? saved.time : 0;
-  G.tv.elapsed = simElapsed;
-  G.tv.clipDur = ep.runtimeSec;
-  G.tv.clipProg = clamp(simElapsed / Math.max(1, ep.runtimeSec), 0, 1);
-  syncChannelUI();
-
-  clearTimeout(scrubLoadTimer);
-  if (G.page === 'tv') {
-    if (isScrub) {
-      scrubLoadTimer = setTimeout(() => loadEpisodeMedia(chanIdx), 130);
-    } else {
-      loadEpisodeMedia(chanIdx);
+  if (tvCats) {
+    for (const btn of tvCats.querySelectorAll('.cat-tab')) {
+      const on = btn.dataset.category === activeCat;
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-selected', String(on));
     }
   }
+  renderCommercialList(false);
+}
 
-  if (triggerSurge) {
-    G.tv.flash = isScrub ? 0.55 : 0.9;
-    G.tv.surge = 0.001;
-    G.tv.scanFlash = Math.max(G.tv.scanFlash, isScrub ? 0.34 : 0.55);
-    if (tvScreen) tvScreen.style.setProperty('--tv-flash', G.tv.scanFlash.toFixed(3));
-    for (let k = 0; k < VSH; k++) {
-      const ripple = 0.04 + 0.05 * (0.5 + 0.5 * Math.sin(k * 0.45 + chanIdx));
-      peakL[k] = Math.max(peakL[k], Math.min(0.92, towerL[k] + ripple));
-      peakR[k] = Math.max(peakR[k], Math.min(0.92, towerR[k] + ripple));
-      holdL[k] = Math.max(holdL[k], 0.24);
-      holdR[k] = Math.max(holdR[k], 0.24);
+function tryPlayCommercial() {
+  if (!tvVideo || G.page !== 'tv') return;
+  tvVideo.muted = !tvStore.soundOn;
+  const p = tvVideo.play();
+  if (p && typeof p.catch === 'function') {
+    p.catch(() => {
+      // Fallback to muted playback if browser blocks unmuted autoplay prior to user gesture
+      tvVideo.muted = true;
+      syncSoundUI();
+      const p2 = tvVideo.play();
+      if (p2 && p2.catch) p2.catch(() => {});
+    });
+  }
+}
+
+function selectCommercial(idx, { flash = true, autoPlay = true } = {}) {
+  const nextIdx = ((idx % COMMERCIALS.length) + COMMERCIALS.length) % COMMERCIALS.length;
+  chanIdx = nextIdx;
+  const clip = COMMERCIALS[chanIdx];
+  if (!clip) return;
+
+  tvStore.lastId = clip.id;
+  saveTvState();
+
+  syncNowPlayingUI();
+  renderCommercialList(true);
+
+  if (G.page === 'tv' && tvVideo) {
+    if (flash) triggerStaticFlash();
+    if (tvVideo.getAttribute('src') !== clip.src) {
+      tvVideo.pause();
+      tvVideo.src = clip.src;
+      tvVideo.muted = !tvStore.soundOn;
+      tvVideo.load();
+    } else if (autoPlay) {
+      try { tvVideo.currentTime = 0; } catch {}
+    }
+    syncPlayUI();
+    syncSoundUI();
+    if (autoPlay) {
+      tryPlayCommercial();
     }
   }
-  if (reduce) still();
 }
 
-function setHoverChan(idx) {
-  clearTimeout(hoverLeaveTimer);
-  if (idx === hoverChan) return;
-  hoverChan = idx;
-  syncChannelUI();
-  for (let i = 0; i < N; i++) {
-    const dx = SX[slot[i]] - px[i], dy = SY[slot[i]] - py[i];
-    if (dx * dx + dy * dy > 900 && !wasFar[i]) {
-      wasFar[i] = 1;
-      farCount++;
-    }
-  }
-  if (reduce) still();
-}
-
-function bandFromClientX(clientX) {
-  const c0 = G.tv.cells[0];
-  const cLast = G.tv.cells[CLIPS.length - 1];
-  const exactX = clamp(clientX, c0 ? c0.cx : G.tv.matX, cLast ? cLast.cx : G.tv.matX + G.tv.matW);
-  const u = clamp((clientX - G.tv.matX) / Math.max(1, G.tv.matW), 0, 0.999999);
-  const idx = clamp(Math.floor(u * CLIPS.length), 0, CLIPS.length - 1);
-  return { idx, exactX };
-}
-
-function seekTimelineFraction(u) {
-  const frac = clamp(u, 0, 1);
-  const ep = EPISODES[clamp(chanIdx, 0, EPISODES.length - 1)];
-  if (tvMediaReady && tvVideo && Number.isFinite(tvVideo.duration) && tvVideo.duration > 0) {
-    try {
-      tvVideo.currentTime = frac * tvVideo.duration;
-    } catch {}
+function stepWithinCategory(delta) {
+  const list = getFilteredCommercials();
+  if (!list.length) return;
+  const pos = list.findIndex((c) => c.index === chanIdx);
+  let target;
+  if (pos === -1) {
+    target = delta >= 0 ? list[0] : list[list.length - 1];
   } else {
-    simElapsed = frac * ep.runtimeSec;
+    target = list[(pos + delta + list.length) % list.length];
   }
-  lastMetaAt = -1;
+  selectCommercial(target.index, { flash: true, autoPlay: true });
+}
+
+function togglePlayPause() {
+  if (!tvVideo) return;
+  const clip = COMMERCIALS[chanIdx];
+  if (!tvVideo.getAttribute('src') && clip) {
+    tvVideo.src = clip.src;
+    tvVideo.load();
+  }
+  if (tvVideo.paused || tvVideo.ended) {
+    tryPlayCommercial();
+  } else {
+    tvVideo.pause();
+  }
+  syncPlayUI();
+}
+
+function toggleMute() {
+  if (tvVideo && tvVideo.getAttribute('src')) {
+    tvVideo.muted = !tvVideo.muted;
+    if (!tvVideo.muted && tvVideo.volume === 0) tvVideo.volume = 1;
+    tvStore.soundOn = !tvVideo.muted;
+  } else {
+    tvStore.soundOn = !tvStore.soundOn;
+  }
+  saveTvState();
+  syncSoundUI();
 }
 
 function toggleAutoNext() {
@@ -6421,212 +5117,15 @@ function toggleAutoNext() {
   syncAutoNextUI();
 }
 
-function randomChannel() {
-  if (CLIPS.length <= 1) return;
-  let pick = (Math.random() * (CLIPS.length - 1)) | 0;
-  if (pick >= chanIdx) pick++;
-  selectChannel(pick, true, false);
-}
-
-function toggleMute() {
-  if (tvMediaReady && tvVideo) {
-    tvVideo.muted = !tvVideo.muted;
-    tvStore.soundOn = !tvVideo.muted;
-    if (tvVideo.paused && G.page === 'tv') {
-      const p = tvVideo.play();
-      if (p && p.catch) p.catch(() => {});
-    }
-  } else {
-    tvStore.soundOn = !tvStore.soundOn;
-  }
-  saveTvState();
-  syncSoundUI();
-}
-
-function togglePlayPause() {
-  if (tvMediaReady && tvVideo) {
-    if (tvVideo.paused) {
-      tvVideo.muted = !tvStore.soundOn;
-      const p = tvVideo.play();
-      if (p && p.catch) p.catch(() => {});
-    } else {
-      tvVideo.pause();
-    }
-  } else {
-    simPaused = !simPaused;
-  }
-}
-
 function toggleFullscreen() {
-  if (!tvScreen) return;
+  const target = tvScreen || tvVideo;
+  if (!target) return;
   if (document.fullscreenElement) {
     document.exitFullscreen().catch(() => {});
-  } else if (typeof tvScreen.requestFullscreen === 'function') {
-    tvScreen.requestFullscreen().catch(() => {});
+  } else if (typeof target.requestFullscreen === 'function') {
+    target.requestFullscreen().catch(() => {});
   } else if (tvVideo && typeof tvVideo.webkitEnterFullscreen === 'function') {
     tvVideo.webkitEnterFullscreen();
-  }
-}
-
-function prevChannel() {
-  selectChannel((chanIdx + CLIPS.length - 1) % CLIPS.length, true, false);
-}
-
-function nextChannel() {
-  selectChannel((chanIdx + 1) % CLIPS.length, true, false);
-}
-
-// ---------------------------------------------------------------------------
-// Searchable & Character-Filterable Looney Tunes Episode Picker Overlay
-// ---------------------------------------------------------------------------
-let drawerTag = 'All';
-let drawerQuery = '';
-let drawerFiltered = [...EPISODES];
-let drawerCursor = 0;
-
-function renderDrawerTags() {
-  if (!drawerTags) return;
-  drawerTags.textContent = '';
-  const frag = document.createDocumentFragment();
-  for (const tag of CHARACTER_TAGS) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'tag-pill';
-    btn.textContent = tag.toLowerCase();
-    btn.dataset.tag = tag;
-    btn.setAttribute('aria-pressed', tag === drawerTag ? 'true' : 'false');
-    btn.addEventListener('click', () => {
-      drawerTag = drawerTag === tag && tag !== 'All' ? 'All' : tag;
-      applyDrawerFilter(true);
-    });
-    frag.appendChild(btn);
-  }
-  drawerTags.appendChild(frag);
-}
-
-function applyDrawerFilter(snapToCurrent = false) {
-  const q = drawerQuery.trim().toLowerCase();
-  drawerFiltered = EPISODES.filter((ep) => {
-    if (drawerTag !== 'All' && !ep.characters.includes(drawerTag)) return false;
-    if (!q) return true;
-    const hay = `${ep.title} ${ep.year} ${ep.series} ${ep.director} ${ep.characters.join(' ')} ${ep.notes}`.toLowerCase();
-    return hay.includes(q);
-  });
-
-  if (drawerReset) {
-    drawerReset.hidden = drawerTag === 'All' && q.length === 0;
-  }
-  if (drawerTags) {
-    for (const btn of drawerTags.querySelectorAll('.tag-pill')) {
-      btn.setAttribute('aria-pressed', btn.dataset.tag === drawerTag ? 'true' : 'false');
-    }
-  }
-  if (drawerFiltered.length === 0) {
-    drawerCursor = 0;
-  } else if (snapToCurrent) {
-    const cur = drawerFiltered.findIndex((ep) => ep.index === chanIdx);
-    drawerCursor = cur >= 0 ? cur : 0;
-  } else {
-    drawerCursor = clamp(drawerCursor, 0, drawerFiltered.length - 1);
-  }
-  renderDrawerList();
-}
-
-function renderDrawerList() {
-  if (!drawerList) return;
-  drawerList.textContent = '';
-  if (drawerCount) {
-    drawerCount.textContent =
-      drawerFiltered.length === EPISODES.length
-        ? `${EPISODES.length} episodes`
-        : `${drawerFiltered.length} of ${EPISODES.length}`;
-  }
-  if (drawerFiltered.length === 0) {
-    const empty = document.createElement('div');
-    empty.className = 'drawer-empty';
-    empty.textContent = 'no matching episodes · press esc or reset';
-    drawerList.appendChild(empty);
-    return;
-  }
-
-  const frag = document.createDocumentFragment();
-  drawerFiltered.forEach((ep, idx) => {
-    const isOn = ep.index === chanIdx;
-    const isCur = idx === drawerCursor;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `ep-item${isOn ? ' is-on' : ''}${isCur ? ' is-cursor' : ''}`;
-    btn.setAttribute('role', 'option');
-    btn.setAttribute('aria-selected', isOn ? 'true' : 'false');
-
-    const main = document.createElement('div');
-    main.className = 'ep-row-main';
-    const left = document.createElement('div');
-    left.className = 'ep-row-left';
-    const num = document.createElement('span');
-    num.className = 'ep-row-num';
-    num.textContent = isOn ? '\u25b6' : ep.num;
-    const title = document.createElement('span');
-    title.className = 'ep-row-title';
-    title.textContent = ep.title;
-    left.append(num, title);
-
-    const meta = document.createElement('span');
-    meta.className = 'ep-row-meta';
-    meta.textContent = `${ep.year} · ${ep.runtime}`;
-    main.append(left, meta);
-
-    const sub = document.createElement('div');
-    sub.className = 'ep-row-sub';
-    const chars = document.createElement('span');
-    chars.className = 'ep-row-chars';
-    chars.textContent = `${ep.characters.join(', ').toLowerCase()} · ${ep.director.toLowerCase()}`;
-    sub.appendChild(chars);
-
-    const saved = tvStore.positions[ep.slug];
-    if (saved && saved.time > 4) {
-      const sv = document.createElement('span');
-      sv.className = 'ep-row-saved';
-      sv.textContent = `resume ${fmtClock(saved.time)}`;
-      sub.appendChild(sv);
-    }
-
-    btn.append(main, sub);
-    btn.addEventListener('click', () => {
-      drawerCursor = idx;
-      selectChannel(ep.index, true, false);
-      setDrawerOpen(false);
-    });
-    frag.appendChild(btn);
-  });
-  drawerList.appendChild(frag);
-}
-
-function moveDrawerCursor(delta) {
-  if (drawerFiltered.length === 0 || !drawerList) return;
-  const len = drawerFiltered.length;
-  drawerCursor = ((drawerCursor + delta) % len + len) % len;
-  const items = [...drawerList.querySelectorAll('.ep-item')];
-  items.forEach((el, i) => el.classList.toggle('is-cursor', i === drawerCursor));
-  if (items[drawerCursor]) {
-    items[drawerCursor].scrollIntoView({ block: 'nearest' });
-  }
-}
-
-function setDrawerOpen(open) {
-  if (G.page !== 'tv') open = false;
-  drawerOpen = open;
-  if (tvDrawer) tvDrawer.hidden = !open;
-  if (tvPickerBtn) {
-    tvPickerBtn.setAttribute('aria-expanded', String(open));
-    tvPickerBtn.classList.toggle('live', open);
-  }
-  if (open) {
-    applyDrawerFilter(true);
-    if (drawerSearch) {
-      drawerSearch.focus();
-      drawerSearch.select();
-    }
   }
 }
 
@@ -6637,86 +5136,61 @@ const isRootMount =
   location.pathname === '/tv/';
 
 function setPage(next, syncUrl = true) {
-  if (!IS_DEV_HOST || next !== 'tv') next = 'projects';
-  if (next === G.page) return;
+  const targetPage = next === 'tv' ? 'tv' : 'home';
+  if (targetPage === G.page) return;
   clearTimeout(leaveTimer);
-  clearTimeout(hoverLeaveTimer);
-  clearTimeout(scrubLoadTimer);
-  setDrawerOpen(false);
-  hoverChan = -1;
-  scrubDragging = false;
-  scrubPid = -1;
-  timeScrubbing = false;
-  timeScrubPid = -1;
-  G.page = next;
-  const isTV = next === 'tv';
+  G.page = targetPage;
+  const isTV = targetPage === 'tv';
 
-  document.body.classList.toggle('tv-mode', isTV);
-  nav.inert = isTV;
   tabs.forEach((btn) => {
-    const on = btn.dataset.page === next;
+    const on = btn.dataset.page === targetPage;
     btn.classList.toggle('on', on);
     btn.setAttribute('aria-pressed', String(on));
   });
 
   if (isTV) {
     act = 0;
-    lastSampledVidTime = -1;
     nav.classList.remove('lit');
     rows.forEach((a) => a.classList.remove('on'));
-    G.tv.timer = 0;
-    G.tv.startMs = performance.now();
-    G.tv.flash = 0;
-    G.tv.scanFlash = 0;
-    G.tv.surge = -1;
-    G.tv.carrReady = false;
-    G.tv.carrV = 0;
-    lastMetaAt = -1;
-    if (tvScreen) tvScreen.style.setProperty('--tv-flash', '0');
-    if (tvStage) {
-      tvStage.hidden = false;
-      tvStage.classList.remove('lit');
+    cancelAnimationFrame(raf);
+    raf = 0;
+
+    document.body.classList.add('tv-mode');
+    nav.inert = true;
+    if (tvView) tvView.hidden = false;
+
+    const clip = COMMERCIALS[chanIdx] || COMMERCIALS[0];
+    if (tvVideo && clip) {
+      if (tvVideo.getAttribute('src') !== clip.src) {
+        tvVideo.src = clip.src;
+        tvVideo.muted = !tvStore.soundOn;
+        tvVideo.load();
+      }
     }
-    if (tvDeck) {
-      tvDeck.hidden = false;
-      tvDeck.classList.remove('lit');
-    }
-    loadEpisodeMedia(chanIdx);
-    if (reduce) {
-      G.tv.open = 1;
-      G.tv.lit = false;
-      igniteTV();
-    } else {
-      G.tv.open = 0;
-      G.tv.lit = false;
-    }
+    syncNowPlayingUI();
+    syncPlayUI();
+    syncSoundUI();
   } else {
-    saveCurrentVideoProgress(true);
-    hideResumeToast();
-    G.tv.lit = false;
-    G.tv.open = 0;
-    G.tv.scanFlash = 0;
-    G.tv.surge = -1;
-    if (tvScreen) tvScreen.style.setProperty('--tv-flash', '0');
-    if (tvStage) {
-      tvStage.classList.remove('lit');
-      tvStage.hidden = true;
+    if (tvVideo) {
+      tvVideo.pause();
     }
-    if (tvDeck) {
-      tvDeck.classList.remove('lit');
-      tvDeck.hidden = true;
+    syncPlayUI();
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
     }
-    if (tvVideo) tvVideo.pause();
+    if (tvView) tvView.hidden = true;
+    document.body.classList.remove('tv-mode');
+    nav.inert = false;
+
+    syncIdleClock(performance.now(), false);
+    layout();
+    syncFade();
+    assign(t, false);
+    if (reduce) still();
+    else start();
   }
 
-  syncIdleClock(performance.now(), false);
-  layout();
-  syncChannelUI();
-  syncFade();
-  assign(t, true);
-  if (reduce) still();
-
-  if (syncUrl && IS_DEV_HOST) {
+  if (syncUrl) {
     try {
       if (isRootMount) {
         const dest = isTV ? '/tv' : '/';
@@ -6730,16 +5204,22 @@ function setPage(next, syncUrl = true) {
 }
 
 function start() {
+  if (G.page === 'tv') return;
   if (reduce) return still();
   cv.classList.add('ready');
-  if (!raf && !document.hidden) { last = 0; raf = requestAnimationFrame(frame); }
+  if (!raf && !document.hidden) {
+    last = 0;
+    raf = requestAnimationFrame(frame);
+  }
 }
 
 if ((renderer || ctx2d) && nav && rows.length >= 1) {
-  renderDrawerTags();
+  renderCategoryTabs();
+  renderCommercialList(false);
+  syncNowPlayingUI();
   syncAutoNextUI();
   syncSoundUI();
-  syncPlaceholderUI();
+  syncPlayUI();
 
   layout();
   seed();
@@ -6752,246 +5232,76 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
   if (brand) {
     brand.addEventListener('click', (e) => {
       e.preventDefault();
-      setPage('projects');
+      setPage('home');
     });
   }
 
-  if (tvMute) tvMute.addEventListener('click', toggleMute);
+  if (tvPrev) tvPrev.addEventListener('click', () => stepWithinCategory(-1));
+  if (tvPlay) tvPlay.addEventListener('click', togglePlayPause);
+  if (tvNext) tvNext.addEventListener('click', () => stepWithinCategory(1));
   if (tvAutoNext) tvAutoNext.addEventListener('click', toggleAutoNext);
-  if (tvRand) tvRand.addEventListener('click', randomChannel);
+  if (tvMute) tvMute.addEventListener('click', toggleMute);
   if (tvFull) tvFull.addEventListener('click', toggleFullscreen);
-  if (tvPrev) tvPrev.addEventListener('click', prevChannel);
-  if (tvNext) tvNext.addEventListener('click', nextChannel);
-  if (tvChan) tvChan.addEventListener('click', () => setDrawerOpen(!drawerOpen));
-  if (tvPickerBtn) tvPickerBtn.addEventListener('click', () => setDrawerOpen(!drawerOpen));
-  if (phRetry) phRetry.addEventListener('click', () => loadEpisodeMedia(chanIdx));
-
-  if (tvRestart) {
-    tvRestart.addEventListener('click', () => {
-      hideResumeToast();
-      const ep = EPISODES[clamp(chanIdx, 0, EPISODES.length - 1)];
-      if (tvStore.positions[ep.slug]) {
-        delete tvStore.positions[ep.slug];
-        saveTvState();
-      }
-      if (tvMediaReady && tvVideo) {
-        tvVideo.currentTime = 0;
-        tryPlayVideo();
-      } else {
-        simElapsed = 0;
-      }
-    });
-  }
-
-  if (tvScreen) {
-    tvScreen.addEventListener('click', (e) => {
-      if (e.target instanceof Element && e.target.closest('button')) return;
-      if (tvMediaReady && tvVideo) {
-        if (tvVideo.muted && tvStore.soundOn) {
-          tvVideo.muted = false;
-          syncSoundUI();
-          if (tvVideo.paused) tryPlayVideo();
-        } else {
-          togglePlayPause();
-        }
-      }
-    });
-    tvScreen.addEventListener('dblclick', (e) => {
-      if (e.target instanceof Element && e.target.closest('button')) return;
-      toggleFullscreen();
-    });
-  }
 
   if (tvVideo) {
-    tvVideo.addEventListener('timeupdate', () => saveCurrentVideoProgress(false));
-    tvVideo.addEventListener('pause', () => saveCurrentVideoProgress(true));
+    tvVideo.addEventListener('loadedmetadata', () => {
+      syncTimeUI();
+      syncSoundUI();
+    });
+    tvVideo.addEventListener('durationchange', syncTimeUI);
+    tvVideo.addEventListener('timeupdate', syncTimeUI);
+    tvVideo.addEventListener('play', syncPlayUI);
+    tvVideo.addEventListener('pause', syncPlayUI);
+    tvVideo.addEventListener('volumechange', () => {
+      tvStore.soundOn = !tvVideo.muted && tvVideo.volume > 0;
+      saveTvState();
+      syncSoundUI();
+    });
     tvVideo.addEventListener('ended', () => {
-      const ep = EPISODES[clamp(chanIdx, 0, EPISODES.length - 1)];
-      if (tvStore.positions[ep.slug]) {
-        delete tvStore.positions[ep.slug];
-        saveTvState();
-      }
-      if (tvStore.autoNext) {
-        selectChannel((chanIdx + 1) % CLIPS.length, true, false);
+      syncPlayUI();
+      if (tvStore.autoNext && G.page === 'tv') {
+        stepWithinCategory(1);
       }
     });
   }
-
-  // Interactive nanobot zoomed waveform timeline scrubber
-  if (tvScrubHit) {
-    tvScrubHit.addEventListener('pointerdown', (e) => {
-      if (G.page !== 'tv') return;
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      e.preventDefault();
-      timeScrubbing = true;
-      timeScrubPid = e.pointerId;
-      try { tvScrubHit.setPointerCapture(e.pointerId); } catch {}
-      seekTimelineFraction((e.clientX - G.tv.matX) / Math.max(1, G.tv.matW));
-    });
-    tvScrubHit.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') {
-        e.preventDefault();
-        seekTimelineFraction(G.tv.clipProg + 0.03);
-      } else if (e.key === 'ArrowLeft') {
-        e.preventDefault();
-        seekTimelineFraction(G.tv.clipProg - 0.03);
-      }
-    });
-  }
-
-  // Drawer interactions
-  if (drawerClose) drawerClose.addEventListener('click', () => setDrawerOpen(false));
-  if (tvDrawer) {
-    tvDrawer.addEventListener('click', (e) => {
-      if (e.target === tvDrawer) setDrawerOpen(false);
-    });
-  }
-  if (drawerSearch) {
-    drawerSearch.addEventListener('input', () => {
-      drawerQuery = drawerSearch.value;
-      applyDrawerFilter(false);
-    });
-  }
-  if (drawerReset) {
-    drawerReset.addEventListener('click', () => {
-      drawerQuery = '';
-      drawerTag = 'All';
-      if (drawerSearch) drawerSearch.value = '';
-      applyDrawerFilter(true);
-    });
-  }
-
-  // Analog click-and-drag radio scrubbing across the 24-band shortwave spectrum console
-  if (tvMatrix) {
-    tvMatrix.addEventListener('pointerdown', (e) => {
-      if (G.page !== 'tv') return;
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
-      e.preventDefault();
-      scrubDragging = true;
-      scrubPid = e.pointerId;
-      try {
-        tvMatrix.setPointerCapture(e.pointerId);
-      } catch {}
-      const { idx, exactX } = bandFromClientX(e.clientX);
-      G.tv.scrubX = exactX;
-      setHoverChan(idx);
-      selectChannel(idx, true, false);
-    });
-
-    tvMatrix.addEventListener('pointerleave', (e) => {
-      if (scrubDragging) return;
-      if (e.pointerType === 'mouse' || e.pointerType === 'pen' || !e.pointerType) {
-        clearTimeout(hoverLeaveTimer);
-        hoverLeaveTimer = setTimeout(() => {
-          const ae = document.activeElement;
-          if (!scrubDragging && !(ae && ae.classList && ae.classList.contains('ch-cell'))) {
-            setHoverChan(-1);
-          }
-        }, 65);
-      }
-    });
-  }
-
-  chBtns.forEach((btn, idx) => {
-    btn.addEventListener('focus', () => setHoverChan(idx));
-    btn.addEventListener('blur', () => {
-      clearTimeout(hoverLeaveTimer);
-      hoverLeaveTimer = setTimeout(() => {
-        const ae = document.activeElement;
-        if (!scrubDragging && !(ae && ae.classList && ae.classList.contains('ch-cell')) && hoverChan === idx) {
-          setHoverChan(-1);
-        }
-      }, 65);
-    });
-    btn.addEventListener('click', (e) => {
-      if (e.detail === 0) selectChannel(idx, true, false);
-    });
-    btn.addEventListener('keydown', (e) => {
-      let next = -1;
-      if (e.key === 'ArrowRight' || e.key === 'ArrowDown') next = (idx + 1) % CLIPS.length;
-      else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') next = (idx + CLIPS.length - 1) % CLIPS.length;
-      if (next >= 0 && chBtns[next]) {
-        e.preventDefault();
-        chBtns[next].focus();
-        selectChannel(next, true, false);
-      }
-    });
-  });
 
   addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (G.page !== 'tv') return;
+    if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
 
-    if (drawerOpen) {
-      const inSearch = document.activeElement === drawerSearch;
-      if (e.key === 'Escape') {
+    if (e.key === 'ArrowRight') {
+      if (!(e.target instanceof HTMLVideoElement)) {
         e.preventDefault();
-        if (inSearch && drawerSearch && drawerSearch.value) {
-          drawerSearch.value = '';
-          drawerQuery = '';
-          applyDrawerFilter(true);
-        } else {
-          setDrawerOpen(false);
-        }
-      } else if (e.key === 'ArrowDown' || (!inSearch && e.key === 'j')) {
-        e.preventDefault();
-        moveDrawerCursor(1);
-      } else if (e.key === 'ArrowUp' || (!inSearch && e.key === 'k')) {
-        e.preventDefault();
-        moveDrawerCursor(-1);
-      } else if (e.key === 'Enter') {
-        const hit = drawerFiltered[drawerCursor];
-        if (hit && (inSearch || !(document.activeElement instanceof HTMLButtonElement && document.activeElement.classList.contains('tag-pill')))) {
-          e.preventDefault();
-          selectChannel(hit.index, true, false);
-          setDrawerOpen(false);
-        }
+        stepWithinCategory(1);
       }
-      return;
-    }
-
-    if (e.key === '/' || e.key === 'e' || e.key === 'E') {
-      e.preventDefault();
-      setDrawerOpen(true);
-    } else if (e.key === 'Escape') {
-      if (document.fullscreenElement) {
-        document.exitFullscreen().catch(() => {});
-      } else {
-        setPage('projects');
+    } else if (e.key === 'ArrowLeft') {
+      if (!(e.target instanceof HTMLVideoElement)) {
+        e.preventDefault();
+        stepWithinCategory(-1);
       }
-    } else if (e.key === 'n' || e.key === 'N') {
-      e.preventDefault();
-      nextChannel();
-    } else if (e.key === 'p' || e.key === 'P') {
-      e.preventDefault();
-      prevChannel();
-    } else if (e.key === 'f' || e.key === 'F') {
-      e.preventDefault();
-      toggleFullscreen();
-    } else if (e.key === 'm' || e.key === 'M') {
-      e.preventDefault();
-      toggleMute();
-    } else if (e.key === 'r' || e.key === 'R') {
-      e.preventDefault();
-      loadEpisodeMedia(chanIdx);
     } else if (e.key === ' ') {
-      if (!(e.target instanceof Element && e.target.closest('button, a'))) {
+      if (!(e.target instanceof Element && e.target.closest('button, a, video'))) {
         e.preventDefault();
         togglePlayPause();
       }
-    } else if (!(e.target instanceof Element && e.target.closest('.ch-cell, .tv-scrub-hit'))) {
-      if (e.key === 'ArrowRight') { e.preventDefault(); nextChannel(); }
-      else if (e.key === 'ArrowLeft') { e.preventDefault(); prevChannel(); }
+    } else if (e.key === 'm' || e.key === 'M') {
+      e.preventDefault();
+      toggleMute();
+    } else if (e.key === 'f' || e.key === 'F') {
+      e.preventDefault();
+      toggleFullscreen();
+    } else if (e.key === 'Escape' && document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
     }
   });
 
   const syncRouteToPage = () => {
-    if (!IS_DEV_HOST) return;
     const wantTV =
       location.pathname === '/tv' ||
       location.pathname === '/tv/' ||
       location.hash === '#tv';
-    setPage(wantTV ? 'tv' : 'projects', false);
+    setPage(wantTV ? 'tv' : 'home', false);
   };
 
   addEventListener('hashchange', syncRouteToPage);
@@ -7013,27 +5323,8 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
   });
 
   addEventListener('pointermove', (e) => {
-    if (timeScrubbing && (timeScrubPid < 0 || e.pointerId === timeScrubPid || e.pointerType === 'mouse')) {
-      seekTimelineFraction((e.clientX - G.tv.matX) / Math.max(1, G.tv.matW));
-      return;
-    }
-    if (scrubDragging && (scrubPid < 0 || e.pointerId === scrubPid || e.pointerType === 'mouse')) {
-      const { idx, exactX } = bandFromClientX(e.clientX);
-      G.tv.scrubX = exactX;
-      setHoverChan(idx);
-      if (idx !== chanIdx) selectChannel(idx, true, true);
-    } else if (G.page === 'tv' && G.tv.lit && !drawerOpen && (e.pointerType === 'mouse' || e.pointerType === 'pen' || !e.pointerType)) {
-      const inMatX = e.clientX >= G.tv.matX - 4 && e.clientX <= G.tv.matX + G.tv.matW + 4;
-      const inMatY = e.clientY >= G.tv.matY - 8 && e.clientY <= G.tv.matY + G.tv.matH + 8;
-      if (inMatX && inMatY) {
-        setHoverChan(bandFromClientX(e.clientX).idx);
-      } else if (hoverChan >= 0) {
-        const ae = document.activeElement;
-        if (!(ae && ae.classList && ae.classList.contains('ch-cell'))) setHoverChan(-1);
-      }
-    }
-
-    if (e.pointerType !== 'mouse' && !ptr.down && !scrubDragging) return;
+    if (G.page === 'tv') return;
+    if (e.pointerType !== 'mouse' && !ptr.down) return;
     if (ptr.ta === 0) { ptr.x = ptr.px = e.clientX; ptr.y = ptr.py = e.clientY; }
     ptr.tx = e.clientX;
     ptr.ty = e.clientY;
@@ -7042,11 +5333,9 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
 
   addEventListener('pointerdown', (e) => {
     if (
+      G.page === 'tv' ||
       reduce ||
-      drawerOpen ||
-      scrubDragging ||
-      timeScrubbing ||
-      (e.target instanceof Element && e.target.closest('a, button, input, .tv-screen, .tv-matrix, .tv-scrub-hit, .tv-drawer'))
+      (e.target instanceof Element && e.target.closest('a, button, input, .tv-view'))
     ) {
       return;
     }
@@ -7057,48 +5346,18 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
     ptr.ta = 1;
   });
 
-  const endScrub = (e) => {
-    if (timeScrubbing) {
-      if (tvScrubHit && e && typeof e.pointerId === 'number') {
-        try { tvScrubHit.releasePointerCapture(e.pointerId); } catch {}
-      }
-      timeScrubbing = false;
-      timeScrubPid = -1;
-    }
-    if (!scrubDragging) return;
-    if (scrubPid >= 0 && e && typeof e.pointerId === 'number' && e.pointerId !== scrubPid && e.pointerType !== 'mouse') return;
-    clearTimeout(scrubLoadTimer);
-    if (e && typeof e.clientX === 'number') {
-      const { idx } = bandFromClientX(e.clientX);
-      selectChannel(idx, idx !== chanIdx, false);
-    } else {
-      loadEpisodeMedia(chanIdx);
-    }
-    if (tvMatrix && e && typeof e.pointerId === 'number') {
-      try { tvMatrix.releasePointerCapture(e.pointerId); } catch {}
-    }
-    scrubDragging = false;
-    scrubPid = -1;
-    if (e && e.pointerType === 'touch') setHoverChan(-1);
-  };
-
   const releasePtr = (e) => {
-    endScrub(e);
     if (e && e.pointerType !== 'mouse') ptr.ta = 0;
     if (!ptr.down) return;
     const held = performance.now() - ptr.downAt;
     ptr.down = false;
-    if (held < 240 && e && typeof e.clientX === 'number') {
+    if (held < 240 && e && typeof e.clientX === 'number' && G.page !== 'tv') {
       pulses.push({ x: e.clientX, y: e.clientY, r: 0 });
     }
   };
   addEventListener('pointerup', releasePtr);
   addEventListener('pointercancel', releasePtr);
   addEventListener('blur', () => {
-    scrubDragging = false;
-    scrubPid = -1;
-    timeScrubbing = false;
-    timeScrubPid = -1;
     ptr.down = false;
     ptr.ta = 0;
   });
@@ -7110,8 +5369,10 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
     const nh = Math.round(cr.height) || innerHeight;
     if (nw === W && nh === H) return;
     layout();
-    assign(t, false);
-    if (reduce) still();
+    if (G.page !== 'tv') {
+      assign(t, false);
+      if (reduce) still();
+    }
   };
   addEventListener('resize', onResize);
   if (typeof ResizeObserver !== 'undefined') {
@@ -7124,23 +5385,19 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
     if (document.hidden) {
       cancelAnimationFrame(raf);
       raf = 0;
-      saveCurrentVideoProgress(true);
       if (tvVideo && G.page === 'tv') tvVideo.pause();
-    } else {
+    } else if (G.page !== 'tv') {
       start();
-      if (tvMediaReady && tvVideo && G.page === 'tv' && G.tv.lit) {
-        tryPlayVideo();
-      }
     }
   });
   addEventListener('pageshow', (e) => {
-    if (e.persisted && G.page === 'projects') setAct(0);
+    if (e.persisted && G.page !== 'tv') setAct(0);
   });
-  addEventListener('pagehide', () => saveCurrentVideoProgress(true));
 
   if (reduceMQ.addEventListener) {
     reduceMQ.addEventListener('change', (e) => {
       reduce = e.matches;
+      if (G.page === 'tv') return;
       if (reduce) {
         cancelAnimationFrame(raf);
         raf = 0;
@@ -7158,7 +5415,7 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
   let warmStage = needSandWarm ? 0 : needGlobeWarm ? 2 : 4;
   function runWarmSlice(deadline) {
     if (warmStage >= 4) return;
-    if (document.hidden || farCount > 0 || !cv.classList.contains('ready')) {
+    if (document.hidden || G.page === 'tv' || farCount > 0 || !cv.classList.contains('ready')) {
       setTimeout(queueWarm, 180);
       return;
     }
@@ -7192,17 +5449,21 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
   }
   if (warmStage < 4) setTimeout(queueWarm, 400);
 
-  if (reduce || document.hidden) {
+  if (G.page === 'tv') {
+    cv.classList.add('ready');
+  } else if (reduce || document.hidden) {
     start();
   } else {
     // 2-frame invisible pre-roll: warms WebGL shader pipeline & V8 JIT while canvas is opacity: 0,
     // then resets last=0 and smoothly fades the canvas in at locked framerate.
     requestAnimationFrame(() => {
+      if (G.page === 'tv') { cv.classList.add('ready'); return; }
       if (reduce) return still();
       t += 1 / 60;
       step(t, 1 / 60, true);
       render();
       requestAnimationFrame(() => {
+        if (G.page === 'tv') { cv.classList.add('ready'); return; }
         if (reduce) return still();
         t += 1 / 60;
         step(t, 1 / 60, true);

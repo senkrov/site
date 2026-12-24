@@ -28,10 +28,13 @@ local.properties
 *.aab
 *.tflite
 
-# Local media & video files
-media/
-**/media/
-*.mp4
+# Local media & video files (keep /public/media/commercials/ tracked)
+/media/
+/public/media/*
+!/public/media/commercials/
 *.mkv
 *.mov
 *.webm
+*.mp4
+!/public/media/commercials/*.mp4
+!/public/media/commercials/**/*.mp4

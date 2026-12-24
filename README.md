@@ -11,8 +11,8 @@ Built with plain HTML, CSS, and vanilla ES modules (`public/`) on Cloudflare Wor
 
 ## Structure
 
-- `public/` — static homepage assets (`index.html`, `styles.css`, `favicon.svg`, `_headers`, `js/app.js`, `js/episodes.js`)
-- `worker.js` — dev-route gatekeeper (`/tv`, `/media/*` return `404` on production hosts) and zero-buffering `FixedLengthStream` HTTP `206` Range streamer for local/Tailscale dev
+- `public/` — static homepage & `/tv` assets (`index.html`, `styles.css`, `favicon.svg`, `_headers`, `js/app.js`, `js/episodes.js`, `media/commercials/manifest.json`, and 25 categorized 720p H.264/AAC `.mp4` clips under `media/commercials/<category>/`)
+- `worker.js` — `/tv` SPA route handler and zero-buffering `FixedLengthStream` HTTP `206` Range streamer for `/media/commercials/*` (while keeping any unrelated `/media/*` paths gated to local/Tailscale dev)
 - `wrangler.jsonc` — Cloudflare Workers Static Assets configuration (`senkrov.com`, `www.senkrov.com`)
 
 ## Tailscale Dev Preview (`oside-omarchy`)

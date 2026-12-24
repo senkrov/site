@@ -5,9 +5,9 @@
 ## Layout
 
 - `public/index.html`, `public/styles.css`, `public/favicon.svg`, `public/_headers` — homepage shell and security/cache headers.
-- `public/js/app.js` — WebGL-instanced 3D micro-sphere nanobot swarm (10 geometric/floral idle sculptures, fluid hydrodynamic cursor bow-wave & eddies, declarative `PROJECTS` showcase rail for `arcade` at `arcade.senkrov.com`, `sand is cool` at `sand.senkrov.com`, `trade frontier` at `tf.senkrov.com`, and `blood crescent` at `bc.senkrov.com`, plus dev-only `/tv` cinema console).
-- `public/js/episodes.js` — Golden Age Looney Tunes episode catalog for dev-only `/tv` mode (`/media/looney-tunes/<slug>.mp4`).
-- `worker.js`, `wrangler.jsonc` — Cloudflare Worker gatekeeper for `/tv` and `/media/*` plus zero-buffering `FixedLengthStream` HTTP Range (`206 Partial Content`) `.mp4` streaming in local/Tailscale dev.
+- `public/js/app.js` — WebGL-instanced 3D micro-sphere nanobot swarm (10 geometric/floral idle sculptures, fluid hydrodynamic cursor bow-wave & eddies, declarative `PROJECTS` showcase rail for `arcade` at `arcade.senkrov.com`, `sand is cool` at `sand.senkrov.com`, `trade frontier` at `tf.senkrov.com`, and `blood crescent` at `bc.senkrov.com`, plus public `/tv` categorized commercials archive UI).
+- `public/js/episodes.js`, `public/media/commercials/manifest.json`, `public/media/commercials/<category>/*.mp4` — categorized Rick and Morty in-universe commercials catalog (`food-drink`, `retail-products`, `toys-promos`, `psas-trailers`; 25 web-optimized 720p H.264/AAC clips, each `< 25 MiB`).
+- `worker.js`, `wrangler.jsonc` — Cloudflare Worker handler for `/tv` and zero-buffering `FixedLengthStream` HTTP Range (`206 Partial Content`) `.mp4` streaming on `/media/commercials/*` (while gating any unrelated `/media/*` routes to local/Tailscale dev).
 
 ## Public repo hygiene
 
@@ -16,7 +16,7 @@ Never commit or publish:
 - `.env*`, `.dev.vars*`, API keys, service-account JSON, or credentials
 - `.wrangler/`, `node_modules/`, `dist/`, `build/`, `logs/`, `*.log`, `*.tar.gz`, `.DS_Store`
 - `keystore/`, `*.jks`, `*.keystore`, `local.properties`, `*.apk`, `*.aab`, `*.tflite`
-- `media/`, `**/media/`, `*.mp4`, and other local video/media files
+- `media/` and untracked local video files outside `public/media/commercials/`
 
 ## `oside-omarchy` + Tailscale preview workflow
 
@@ -26,8 +26,8 @@ Development lives on `oside-omarchy` under `/home/nev/projects/site`. Bind previ
 wrangler dev --ip 100.105.199.120 --port 8787
 ```
 
-- `/` and all `public/` homepage assets bypass `worker.js` directly via Cloudflare Workers Static Assets.
-- `/tv`, `/tv/*`, and `/media/*` run through `worker.js` first (`assets.run_worker_first`): production and non-local hostnames (`senkrov.com`, `www.senkrov.com`, etc.) return `404 Not Found` (`Cache-Control: no-store`), while local/Tailscale dev hosts (`100.105.199.120`, `localhost`, `127.0.0.1`) serve `/tv` and stream `.mp4` files with HTTP Range (`206 Partial Content`).
+- `/` and homepage assets bypass `worker.js` directly via Cloudflare Workers Static Assets.
+- `/tv`, `/tv/*`, and `/media/*` run through `worker.js` first (`assets.run_worker_first`): `/tv` and `/media/commercials/*` serve publicly on `senkrov.com` and in dev with HTTP Range (`206 Partial Content`) `.mp4` streaming, while any unrelated `/media/*` routes outside `/media/commercials/` return `404 Not Found` (`Cache-Control: no-store`) on non-local hosts.
 
 ## Verification
 

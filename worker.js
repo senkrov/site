@@ -1,29 +1,30 @@
-// Edge gatekeeper for in-development /tv & /media/* routes + streaming Range handler.
-// `/` and all homepage assets in `public/` bypass this Worker directly via Cloudflare Workers
+// Edge router for /tv & /media/* routes + zero-buffering HTTP 206 Range MP4 streamer.
+// `/` and homepage assets in `public/` bypass this Worker directly via Cloudflare Workers
 // Static Assets (`assets.run_worker_first`: ["/tv", "/tv/*", "/media/*"]).
 //
-// - On production / non-local hosts (`senkrov.com`, `www.senkrov.com`, etc.):
-//   every gated route returns `404 Not Found` with `Cache-Control: no-store`.
-// - On local / Tailscale dev hosts (`100.105.199.120`, `localhost`, `127.0.0.1`):
-//   serves `/tv` from `public/index.html` and streams `.mp4` files with HTTP Range
-//   (`206 Partial Content`) via Cloudflare Cache API + zero-buffering `FixedLengthStream`.
+// - Public routes (`senkrov.com`, `www.senkrov.com`, and local/Tailscale dev):
+//   `/tv` serves the SPA shell (`public/index.html`) and `/media/commercials/*` serves
+//   `manifest.json` plus categorized `.mp4` clips with HTTP Range (`206 Partial Content`)
+//   via Cloudflare Cache API + zero-buffering `FixedLengthStream`.
+// - Any unrelated private `/media/*` path outside `/media/commercials/` remains gated
+//   to local/Tailscale dev hosts (`100.105.199.120`, `localhost`, `127.0.0.1`).
 
 const DEV_HOSTS = new Set(['100.105.199.120', 'localhost', '127.0.0.1']);
 
 const VIDEO_CACHE_CONTROL = 'public, max-age=86400, stale-while-revalidate=604800';
+const MANIFEST_CACHE_CONTROL = 'public, max-age=3600, stale-while-revalidate=86400';
 
 const SECURITY_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
   'Cross-Origin-Resource-Policy': 'same-origin',
 };
 
-function isGatedDevPath(pathname) {
-  return (
-    pathname === '/tv' ||
-    pathname.startsWith('/tv/') ||
-    pathname === '/media' ||
-    pathname.startsWith('/media/')
-  );
+function isPublicCommercialPath(pathname) {
+  return pathname === '/media/commercials' || pathname.startsWith('/media/commercials/');
+}
+
+function isPrivateDevMediaPath(pathname) {
+  return (pathname === '/media' || pathname.startsWith('/media/')) && !isPublicCommercialPath(pathname);
 }
 
 function notFoundNoStore(isHead = false) {
@@ -154,14 +155,14 @@ async function warmEdgeCache(env, cache, cacheKeyReq, baseHeaders, total) {
   ]);
 }
 
-async function serveStaticDevAsset(request, env, isHead) {
+async function serveStaticAsset(request, env, isHead, cacheControl = 'public, max-age=0, must-revalidate') {
   const assetResp = await env.ASSETS.fetch(request);
   if (assetResp.status === 404) {
     await assetResp.body?.cancel();
     return notFoundNoStore(isHead);
   }
   const headers = new Headers(assetResp.headers);
-  headers.set('Cache-Control', 'no-store');
+  if (cacheControl) headers.set('Cache-Control', cacheControl);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) {
     headers.set(k, v);
   }
@@ -334,8 +335,8 @@ export default {
     const url = new URL(request.url);
     const isHead = request.method === 'HEAD';
 
-    // Strict production hide: block /tv, /tv/*, /tv.mp4, /media/* on non-local hostnames
-    if (isGatedDevPath(url.pathname) && !DEV_HOSTS.has(url.hostname)) {
+    // Protect any unrelated private /media/* routes outside /media/commercials/* on non-local hosts
+    if (isPrivateDevMediaPath(url.pathname) && !DEV_HOSTS.has(url.hostname)) {
       return notFoundNoStore(isHead);
     }
 
@@ -347,13 +348,13 @@ export default {
     }
 
     try {
-      // On dev hosts, serve the unified nanobot app at /tv (redirecting /tv/ -> /tv so relative assets resolve cleanly)
+      // Redirect /tv/ -> /tv so relative assets resolve cleanly
       if (url.pathname === '/tv/') {
         return new Response(null, {
           status: 307,
           headers: {
             Location: `/tv${url.search}`,
-            'Cache-Control': 'no-store',
+            'Cache-Control': 'public, max-age=0, must-revalidate',
             ...SECURITY_HEADERS,
           },
         });
@@ -365,14 +366,17 @@ export default {
           method: isHead ? 'HEAD' : 'GET',
           headers: request.headers,
         });
-        return await serveStaticDevAsset(rootReq, env, isHead);
+        return await serveStaticAsset(rootReq, env, isHead, 'public, max-age=0, must-revalidate');
       }
 
       if (url.pathname.toLowerCase().endsWith('.mp4')) {
         return await streamMp4WithRange(request, env, ctx, url, isHead);
       }
 
-      return await serveStaticDevAsset(request, env, isHead);
+      const cacheCtl = isPublicCommercialPath(url.pathname)
+        ? MANIFEST_CACHE_CONTROL
+        : 'no-store';
+      return await serveStaticAsset(request, env, isHead, cacheCtl);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error(JSON.stringify({ message: 'worker_fetch_error', path: url.pathname, error: message }));

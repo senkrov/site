@@ -1,0 +1,303 @@
+{
+  "title": "Rick and Morty \u2014 In-Universe Commercials Archive",
+  "totalClips": 25,
+  "categories": [
+    {
+      "id": "food-drink",
+      "label": "food & drink",
+      "count": 7
+    },
+    {
+      "id": "retail-products",
+      "label": "retail & products",
+      "count": 7
+    },
+    {
+      "id": "toys-promos",
+      "label": "toys & promos",
+      "count": 4
+    },
+    {
+      "id": "psas-trailers",
+      "label": "trailers & psas",
+      "count": 7
+    }
+  ],
+  "commercials": [
+    {
+      "id": "simple-ricks-wafers",
+      "channel": "CH 01",
+      "title": "Simple Rick's Wafers",
+      "category": "food-drink",
+      "categoryLabel": "food & drink",
+      "seasonEpisode": "s03e07",
+      "durationSeconds": 30.82,
+      "durationFormatted": "0:31",
+      "src": "/media/commercials/food-drink/01-simple-ricks-wafers.mp4"
+    },
+    {
+      "id": "zebra-food",
+      "channel": "CH 02",
+      "title": "Zebra Food (The Zoo)",
+      "category": "food-drink",
+      "categoryLabel": "food & drink",
+      "seasonEpisode": "s06e05",
+      "durationSeconds": 36.32,
+      "durationFormatted": "0:36",
+      "src": "/media/commercials/food-drink/02-zebra-food.mp4"
+    },
+    {
+      "id": "eyeholes",
+      "channel": "CH 03",
+      "title": "Eyeholes",
+      "category": "food-drink",
+      "categoryLabel": "food & drink",
+      "seasonEpisode": "s02e08",
+      "durationSeconds": 40.08,
+      "durationFormatted": "0:40",
+      "src": "/media/commercials/food-drink/03-eyeholes.mp4"
+    },
+    {
+      "id": "mountain-dew",
+      "channel": "CH 04",
+      "title": "Mountain Dew (VHS Tape-Over)",
+      "category": "food-drink",
+      "categoryLabel": "food & drink",
+      "seasonEpisode": "s07e10",
+      "durationSeconds": 2.71,
+      "durationFormatted": "0:03",
+      "src": "/media/commercials/food-drink/04-mountain-dew.mp4"
+    },
+    {
+      "id": "simple-ricks-freedom-wafers",
+      "channel": "CH 05",
+      "title": "Simple Rick's Freedom Wafer Selects",
+      "category": "food-drink",
+      "categoryLabel": "food & drink",
+      "seasonEpisode": "s03e07",
+      "durationSeconds": 30.53,
+      "durationFormatted": "0:31",
+      "src": "/media/commercials/food-drink/05-simple-ricks-freedom-wafers.mp4"
+    },
+    {
+      "id": "strawberry-smiggles",
+      "channel": "CH 06",
+      "title": "Strawberry Smiggles",
+      "category": "food-drink",
+      "categoryLabel": "food & drink",
+      "seasonEpisode": "s01e08",
+      "durationSeconds": 61.51,
+      "durationFormatted": "1:02",
+      "src": "/media/commercials/food-drink/06-strawberry-smiggles.mp4"
+    },
+    {
+      "id": "lil-bits",
+      "channel": "CH 07",
+      "title": "Lil' Bits",
+      "category": "food-drink",
+      "categoryLabel": "food & drink",
+      "seasonEpisode": "s02e08",
+      "durationSeconds": 32.65,
+      "durationFormatted": "0:33",
+      "src": "/media/commercials/food-drink/07-lil-bits.mp4"
+    },
+    {
+      "id": "blips-and-chitz",
+      "channel": "CH 08",
+      "title": "Blips and Chitz",
+      "category": "toys-promos",
+      "categoryLabel": "toys & promos",
+      "seasonEpisode": "s02e02",
+      "durationSeconds": 26.4,
+      "durationFormatted": "0:26",
+      "src": "/media/commercials/toys-promos/08-blips-and-chitz.mp4"
+    },
+    {
+      "id": "curse-purge-plus",
+      "channel": "CH 09",
+      "title": "Curse Purge Plus",
+      "category": "retail-products",
+      "categoryLabel": "retail & products",
+      "seasonEpisode": "s01e09",
+      "durationSeconds": 38.53,
+      "durationFormatted": "0:39",
+      "src": "/media/commercials/retail-products/09-curse-purge-plus.mp4"
+    },
+    {
+      "id": "ants-in-my-eyes-johnson",
+      "channel": "CH 10",
+      "title": "Ants in My Eyes Johnson's Electronics",
+      "category": "retail-products",
+      "categoryLabel": "retail & products",
+      "seasonEpisode": "s01e08",
+      "durationSeconds": 44.88,
+      "durationFormatted": "0:45",
+      "src": "/media/commercials/retail-products/10-ants-in-my-eyes-johnson.mp4"
+    },
+    {
+      "id": "two-brothers",
+      "channel": "CH 11",
+      "title": "Two Brothers",
+      "category": "psas-trailers",
+      "categoryLabel": "trailers & psas",
+      "seasonEpisode": "s01e08",
+      "durationSeconds": 71.15,
+      "durationFormatted": "1:11",
+      "src": "/media/commercials/psas-trailers/11-two-brothers.mp4"
+    },
+    {
+      "id": "water-t-numbericons",
+      "channel": "CH 12",
+      "title": "Water-T and the Rise of the Numbericons",
+      "category": "psas-trailers",
+      "categoryLabel": "trailers & psas",
+      "seasonEpisode": "s02e05",
+      "durationSeconds": 49.33,
+      "durationFormatted": "0:49",
+      "src": "/media/commercials/psas-trailers/12-water-t-numbericons.mp4"
+    },
+    {
+      "id": "jan-quadrant-vincent-16",
+      "channel": "CH 13",
+      "title": "Jan Quadrant Vincent 16",
+      "category": "psas-trailers",
+      "categoryLabel": "trailers & psas",
+      "seasonEpisode": "s02e08",
+      "durationSeconds": 38.33,
+      "durationFormatted": "0:38",
+      "src": "/media/commercials/psas-trailers/13-jan-quadrant-vincent-16.mp4"
+    },
+    {
+      "id": "last-will-and-testimeow",
+      "channel": "CH 14",
+      "title": "Last Will and Testimeow: Dead Cat Lady II",
+      "category": "psas-trailers",
+      "categoryLabel": "trailers & psas",
+      "seasonEpisode": "s01e08",
+      "durationSeconds": 49.59,
+      "durationFormatted": "0:50",
+      "src": "/media/commercials/psas-trailers/14-last-will-and-testimeow.mp4"
+    },
+    {
+      "id": "challenge-of-the-geomitrons",
+      "channel": "CH 15",
+      "title": "Numbericons: Challenge of the Geomitrons",
+      "category": "psas-trailers",
+      "categoryLabel": "trailers & psas",
+      "seasonEpisode": "s07e08",
+      "durationSeconds": 33.86,
+      "durationFormatted": "0:34",
+      "src": "/media/commercials/psas-trailers/15-challenge-of-the-geomitrons.mp4"
+    },
+    {
+      "id": "turbulent-juice",
+      "channel": "CH 16",
+      "title": "Turbulent Juice",
+      "category": "retail-products",
+      "categoryLabel": "retail & products",
+      "seasonEpisode": "s01e08",
+      "durationSeconds": 31.74,
+      "durationFormatted": "0:32",
+      "src": "/media/commercials/retail-products/16-turbulent-juice.mp4"
+    },
+    {
+      "id": "planets-only",
+      "channel": "CH 17",
+      "title": "Planets Only",
+      "category": "toys-promos",
+      "categoryLabel": "toys & promos",
+      "seasonEpisode": "s04e09",
+      "durationSeconds": 35.41,
+      "durationFormatted": "0:35",
+      "src": "/media/commercials/toys-promos/17-planets-only.mp4"
+    },
+    {
+      "id": "prop-xw2-vote-no",
+      "channel": "CH 18",
+      "title": "Proposition XW2: Vote No",
+      "category": "psas-trailers",
+      "categoryLabel": "trailers & psas",
+      "seasonEpisode": "s01e08",
+      "durationSeconds": 24.02,
+      "durationFormatted": "0:24",
+      "src": "/media/commercials/psas-trailers/18-prop-xw2-vote-no.mp4"
+    },
+    {
+      "id": "trunk-people-marriage",
+      "channel": "CH 19",
+      "title": "Let Trunk People Get Married",
+      "category": "psas-trailers",
+      "categoryLabel": "trailers & psas",
+      "seasonEpisode": "s01e08",
+      "durationSeconds": 17.6,
+      "durationFormatted": "0:18",
+      "src": "/media/commercials/psas-trailers/19-trunk-people-marriage.mp4"
+    },
+    {
+      "id": "taddy-mason",
+      "channel": "CH 20",
+      "title": "Taddy Mason LLC",
+      "category": "toys-promos",
+      "categoryLabel": "toys & promos",
+      "seasonEpisode": "s04e08",
+      "durationSeconds": 22.44,
+      "durationFormatted": "0:22",
+      "src": "/media/commercials/toys-promos/20-taddy-mason.mp4"
+    },
+    {
+      "id": "story-train",
+      "channel": "CH 21",
+      "title": "Citadel of Ricks Story Train",
+      "category": "toys-promos",
+      "categoryLabel": "toys & promos",
+      "seasonEpisode": "s04e06",
+      "durationSeconds": 51.21,
+      "durationFormatted": "0:51",
+      "src": "/media/commercials/toys-promos/21-story-train.mp4"
+    },
+    {
+      "id": "sneezy-xl",
+      "channel": "CH 22",
+      "title": "Sneezy XL (Mr. Sneezy 3D)",
+      "category": "retail-products",
+      "categoryLabel": "retail & products",
+      "seasonEpisode": "s01e08",
+      "durationSeconds": 22.98,
+      "durationFormatted": "0:23",
+      "src": "/media/commercials/retail-products/22-sneezy-xl.mp4"
+    },
+    {
+      "id": "boxer-lobster",
+      "channel": "CH 23",
+      "title": "Boxer Lobster Boxers",
+      "category": "retail-products",
+      "categoryLabel": "retail & products",
+      "seasonEpisode": "s06e04",
+      "durationSeconds": 25.44,
+      "durationFormatted": "0:25",
+      "src": "/media/commercials/retail-products/23-boxer-lobster.mp4"
+    },
+    {
+      "id": "nx5-planet-remover",
+      "channel": "CH 24",
+      "title": "NX-5 Planet Remover",
+      "category": "retail-products",
+      "categoryLabel": "retail & products",
+      "seasonEpisode": "s04e10",
+      "durationSeconds": 14.47,
+      "durationFormatted": "0:14",
+      "src": "/media/commercials/retail-products/24-nx5-planet-remover.mp4"
+    },
+    {
+      "id": "real-fake-doors",
+      "channel": "CH 25",
+      "title": "Real Fake Doors",
+      "category": "retail-products",
+      "categoryLabel": "retail & products",
+      "seasonEpisode": "s01e08",
+      "durationSeconds": 92.37,
+      "durationFormatted": "1:32",
+      "src": "/media/commercials/retail-products/25-real-fake-doors.mp4"
+    }
+  ]
+}

@@ -20,8 +20,8 @@
 
     <h1 class="name"><a href="/" id="brand">nev senkrov</a></h1>
 
-    <nav class="tabs" id="page-tabs" aria-label="page" hidden>
-      <button type="button" class="tab on" data-page="projects" aria-pressed="true">projects</button>
+    <nav class="tabs" id="page-tabs" aria-label="page">
+      <button type="button" class="tab on" data-page="home" aria-pressed="true">home</button>
       <button type="button" class="tab" data-page="tv" aria-pressed="false">tv</button>
     </nav>
 
@@ -32,103 +32,53 @@
       <a href="https://bc.senkrov.com" data-project="blood-crescent"><span class="t">blood crescent</span><span class="m">bc.senkrov.com</span></a>
     </nav>
 
-    <section class="tv-stage" id="tv-stage" aria-label="looney tunes theater monitor" hidden>
-      <div class="tv-screen" id="tv-screen">
-        <video id="tv-video" playsinline preload="metadata" hidden></video>
+    <main class="tv-view" id="tv-view" aria-label="interdimensional commercials archive" hidden>
+      <div class="tv-cats" id="tv-cats" role="tablist" aria-label="commercial categories"></div>
 
-        <div class="tv-placeholder" id="tv-placeholder">
-          <svg class="tv-rings" viewBox="0 0 640 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-            <circle cx="320" cy="180" r="276" />
-            <circle cx="320" cy="180" r="222" />
-            <circle cx="320" cy="180" r="170" />
-            <circle cx="320" cy="180" r="120" />
-            <circle cx="320" cy="180" r="74" />
-            <circle cx="320" cy="180" r="32" />
-          </svg>
-
-          <div class="ph-top">
-            <span class="ph-kicker" id="ph-kicker">ep 01 / 24 · merrie melodies · 1957</span>
-            <span class="ph-badge" id="ph-status">standby · awaiting mp4</span>
+      <div class="tv-grid">
+        <section class="tv-player-col" aria-label="commercial player">
+          <div class="tv-screen" id="tv-screen">
+            <video id="tv-video" controls playsinline preload="metadata"></video>
+            <div class="tv-static" id="tv-static" aria-hidden="true"></div>
           </div>
 
-          <div class="ph-center">
-            <h2 class="ph-title" id="ph-title">What's Opera, Doc?</h2>
-            <p class="ph-cast" id="ph-cast">bugs bunny · elmer fudd — dir. chuck jones · 6:52</p>
-            <p class="ph-notes" id="ph-notes">Wagnerian Ring Cycle parody ("Kill the Wabbit!") with Maurice Noble layouts.</p>
+          <div class="tv-meta-bar">
+            <div class="tv-now">
+              <span class="tv-now-ch" id="tv-now-ch">ch 01</span>
+              <h2 class="tv-now-title" id="tv-now-title">simple rick's wafers</h2>
+            </div>
+            <div class="tv-now-tags">
+              <span class="tv-pill" id="tv-now-ep">s03e07</span>
+              <span class="tv-pill" id="tv-now-cat">food &amp; drink</span>
+            </div>
           </div>
 
-          <div class="ph-foot">
-            <code class="ph-path" id="ph-path">/media/looney-tunes/whats-opera-doc.mp4</code>
-            <button type="button" class="ph-retry" id="ph-retry">retry file</button>
+          <div class="tv-controls" aria-label="transport controls">
+            <div class="tv-transport">
+              <button type="button" class="tv-btn" id="tv-prev" aria-label="previous commercial">prev</button>
+              <button type="button" class="tv-btn live" id="tv-play" aria-label="play or pause">play</button>
+              <button type="button" class="tv-btn" id="tv-next" aria-label="next commercial">next</button>
+              <span class="tv-time" id="tv-time">0:00 / 0:31</span>
+            </div>
+            <div class="tv-modes">
+              <button type="button" class="tv-btn live" id="tv-autonext" aria-pressed="true">auto next</button>
+              <button type="button" class="tv-btn live" id="tv-mute" aria-pressed="true">sound on</button>
+              <button type="button" class="tv-btn" id="tv-full" aria-label="fullscreen">full</button>
+            </div>
           </div>
-        </div>
 
-        <div class="tv-resume" id="tv-resume" hidden>
-          <span id="tv-resume-label">resumed 00:00</span>
-          <button type="button" class="tv-resume-btn" id="tv-restart">restart</button>
-        </div>
-      </div>
-    </section>
+          <p class="tv-keys" aria-hidden="true">keys · ←/→ prev/next · space play/pause · m mute · f fullscreen</p>
+        </section>
 
-    <section class="tv-deck" id="tv-deck" aria-label="looney tunes nanobot broadcast console" hidden>
-      <div class="tv-tower-tag" id="tv-tower-l" aria-hidden="true">
-        <span>pk</span>
-        <span>l · luma</span>
-      </div>
-      <div class="tv-tower-tag" id="tv-tower-r" aria-hidden="true">
-        <span>r · luma</span>
-        <span>pk</span>
-      </div>
-      <div class="tv-scrub-hit" id="tv-scrub-hit" role="slider" tabindex="0" aria-label="episode timeline scrubber" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"></div>
-      <div class="tv-matrix" id="tv-matrix" role="group" aria-label="24 looney tunes episode channels"></div>
-      <div class="tv-vernier" id="tv-vernier" aria-hidden="true">
-        <span id="tv-v-left">ep 01 · 1957</span>
-        <span class="tv-v-live" id="tv-freq-live">ep 01 · what's opera, doc? · bugs bunny, elmer fudd</span>
-        <span id="tv-v-right">6:52 · 24 eps</span>
-      </div>
-      <div class="tv-bar" id="tv-bar">
-        <div class="tv-transport">
-          <button type="button" class="tv-btn" id="tv-prev" aria-label="previous episode">prev</button>
-          <button type="button" class="tv-btn tv-readout" id="tv-chan" aria-label="open episode picker">ep 01 / 24 · 00:00 / 06:52</button>
-          <button type="button" class="tv-btn" id="tv-next" aria-label="next episode">next</button>
-        </div>
-        <div class="tv-modes">
-          <button type="button" class="tv-btn" id="tv-picker-btn" aria-expanded="false">episodes (/)</button>
-          <button type="button" class="tv-btn live" id="tv-autonext" aria-pressed="true">auto next</button>
-          <button type="button" class="tv-btn" id="tv-rand" aria-label="random episode">random</button>
-          <button type="button" class="tv-btn live" id="tv-mute" aria-pressed="true">sound on</button>
-          <button type="button" class="tv-btn" id="tv-full" aria-label="fullscreen">full</button>
-        </div>
-      </div>
-    </section>
-
-    <aside class="tv-drawer" id="tv-drawer" aria-label="looney tunes episode picker" hidden>
-      <div class="drawer-card">
-        <div class="drawer-head">
-          <span class="drawer-title">looney tunes · episode index</span>
-          <div class="drawer-head-right">
-            <span class="drawer-count" id="drawer-count">24 episodes</span>
-            <button type="button" class="tv-btn" id="drawer-close" aria-label="close episode picker">esc · close</button>
+        <section class="tv-list-col" aria-label="commercial channels">
+          <div class="tv-list-head">
+            <span class="tv-list-label" id="tv-list-label">all commercials</span>
+            <span class="tv-list-count" id="tv-list-count">25 clips</span>
           </div>
-        </div>
-
-        <div class="drawer-search-row">
-          <input
-            type="search"
-            id="drawer-search"
-            class="drawer-search"
-            placeholder="filter by title, character, director, year..."
-            autocomplete="off"
-            spellcheck="false"
-          />
-          <button type="button" class="tv-btn" id="drawer-reset" hidden>reset</button>
-        </div>
-
-        <div class="drawer-tags" id="drawer-tags" role="toolbar" aria-label="character filters"></div>
-
-        <div class="drawer-list" id="drawer-list" role="listbox" tabindex="0" aria-label="episodes"></div>
+          <div class="tv-list" id="tv-list" role="listbox" aria-label="commercial list"></div>
+        </section>
       </div>
-    </aside>
+    </main>
 
     <script type="module" src="/js/app.js"></script>
   </body>
