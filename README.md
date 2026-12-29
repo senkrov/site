@@ -6,6 +6,7 @@
 - **sand is cool** — [sand.senkrov.com](https://sand.senkrov.com)
 - **trade frontier** — [tf.senkrov.com](https://tf.senkrov.com)
 - **blood crescent** — [bc.senkrov.com](https://bc.senkrov.com)
+- **learn** — [learn.senkrov.com](https://learn.senkrov.com)
 
 Built with plain HTML, CSS, and vanilla ES modules (`public/`) on Cloudflare Workers Static Assets (`worker.js` + `wrangler.jsonc`) with zero npm dependencies and zero build step.
 

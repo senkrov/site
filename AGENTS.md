@@ -5,7 +5,7 @@
 ## Layout
 
 - `public/index.html`, `public/styles.css`, `public/favicon.svg`, `public/_headers` — homepage shell and security/cache headers.
-- `public/js/app.js` — WebGL-instanced 3D micro-sphere nanobot swarm (10 geometric/floral idle sculptures, fluid hydrodynamic cursor bow-wave & eddies, declarative `PROJECTS` showcase rail for `arcade` at `arcade.senkrov.com`, `sand is cool` at `sand.senkrov.com`, `trade frontier` at `tf.senkrov.com`, and `blood crescent` at `bc.senkrov.com`, plus public `/tv` categorized commercials archive UI).
+- `public/js/app.js` — WebGL-instanced 3D micro-sphere nanobot swarm (10 geometric/floral idle sculptures, fluid hydrodynamic cursor bow-wave & eddies, declarative `PROJECTS` showcase rail for `arcade` at `arcade.senkrov.com`, `sand is cool` at `sand.senkrov.com`, `trade frontier` at `tf.senkrov.com`, `blood crescent` at `bc.senkrov.com`, and `learn` at `learn.senkrov.com`, plus public `/tv` categorized commercials archive UI).
 - `public/js/episodes.js`, `public/media/commercials/manifest.json`, `public/media/commercials/<category>/*.mp4` — categorized Rick and Morty in-universe commercials catalog (`food-drink`, `retail-products`, `toys-promos`, `psas-trailers`; 25 web-optimized 720p H.264/AAC clips, each `< 25 MiB`).
 - `worker.js`, `wrangler.jsonc` — Cloudflare Worker handler for `/tv` and zero-buffering `FixedLengthStream` HTTP Range (`206 Partial Content`) `.mp4` streaming on `/media/commercials/*` (while gating any unrelated `/media/*` routes to local/Tailscale dev).
 

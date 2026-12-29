@@ -11,6 +11,7 @@ export const PROJECTS = [
   { id: 'sand', title: 'sand is cool', host: 'sand.senkrov.com', url: 'https://sand.senkrov.com', scene: 'sand', active: true },
   { id: 'trade-frontier', title: 'trade frontier', host: 'tf.senkrov.com', url: 'https://tf.senkrov.com', scene: 'town', active: true },
   { id: 'blood-crescent', title: 'blood crescent', host: 'bc.senkrov.com', url: 'https://bc.senkrov.com', scene: 'blood-crescent', active: true },
+  { id: 'learn', title: 'learn', host: 'learn.senkrov.com', url: 'https://learn.senkrov.com', scene: 'learn', active: true },
   // { id: 'sphaera', title: 'sphaera', host: 'sphaera.senkrov.com', url: 'https://sphaera.senkrov.com', scene: 'globe', active: true },
   // { id: 'realm-of-carbon', title: 'realm of carbon', host: 'roc.senkrov.com', url: 'https://roc.senkrov.com', scene: 'realm', active: true },
 ];
@@ -3718,6 +3719,406 @@ function bloodCrescentSlots(t) {
 }
 
 // ---------------------------------------------------------------------------
+// 8c. PROJECT 5 · learn (learn.senkrov.com)
+// 3D Bayesian calibration observatory & exponential phase-space manifold:
+// Vernier-graduated 3D coordinate stage, upright circular Bayesian bifurcation
+// lens filtering live evidence packets into signal (#ff5a1f exponential cliff)
+// vs. baseline drag, sliding 3D caliper ring w/ gap plumb-lines, and rear
+// Boltzmann softmax probability distribution columns
+// ---------------------------------------------------------------------------
+const LEARN_EXP_DENOM = Math.exp(2.55) - 1;
+const LEARN_LOGITS = [2.35, 1.58, 0.94, 0.38, -0.18];
+const LEARN_ORB_N = 8;
+const _learnProbs = new Float32Array(5);
+
+function learnRealY(u, v, t) {
+  const expU = (Math.exp(u * 2.55) - 1) / LEARN_EXP_DENOM;
+  const ridge = 1 - 0.34 * v * v;
+  return -0.32 + 0.90 * expU * ridge + 0.026 * Math.sin(u * 4.8 - t * 1.4 + v * 1.5) * (0.35 + 0.65 * u);
+}
+
+function learnBaseY(u) {
+  return -0.32 + 0.31 * u;
+}
+
+const learnState = {
+  clock: 0,
+  scrubU: 0.68,
+  lensPulse: 0.72,
+  orbs: Array.from({ length: LEARN_ORB_N }, (_, i) => ({
+    u: i / LEARN_ORB_N,
+    kind: (i & 1) === 0 ? 1 : 0, // 1 = true signal (exponential), 0 = false alarm / linear drag
+    lat: (((i * 3) % 5) - 2) * 0.032,
+    spd: 0.25 + (i % 3) * 0.018,
+  })),
+};
+
+const LEARN_STAGE_3D = (() => {
+  const segs = [];
+  const L = (x0, y0, z0, x1, y1, z1, al = 0.80, acc = 0) => {
+    segs.push([x0, y0, z0, x1, y1, z1, al, acc]);
+  };
+  const yF = -0.39;
+  const yP = -0.432;
+  const xMin = -0.82, xMax = 0.82;
+  const zMin = -0.48, zMax = 0.48;
+
+  // 1. Beveled 3D calibration datum plane & stepped instrument plinth
+  L(xMin, yF, zMin, xMax, yF, zMin, 0.74, 0);
+  L(xMax, yF, zMin, xMax, yF, zMax, 0.82, 0);
+  L(xMax, yF, zMax, xMin, yF, zMax, 0.90, 0);
+  L(xMin, yF, zMax, xMin, yF, zMin, 0.82, 0);
+
+  L(xMin - 0.02, yP, zMin - 0.02, xMax + 0.02, yP, zMin - 0.02, 0.34, 0);
+  L(xMax + 0.02, yP, zMin - 0.02, xMax + 0.02, yP, zMax + 0.02, 0.40, 0);
+  L(xMax + 0.02, yP, zMax + 0.02, xMin - 0.02, yP, zMax + 0.02, 0.48, 0);
+  L(xMin - 0.02, yP, zMax + 0.02, xMin - 0.02, yP, zMin - 0.02, 0.40, 0);
+
+  for (const [cx, cz] of [[xMin, zMin], [xMax, zMin], [xMax, zMax], [xMin, zMax]]) {
+    const ox = cx < 0 ? cx - 0.02 : cx + 0.02;
+    const oz = cz < 0 ? cz - 0.02 : cz + 0.02;
+    L(cx, yF, cz, ox, yP, oz, 0.56, 0);
+  }
+
+  // Interior coordinate floor grid
+  for (let i = 1; i <= 5; i++) {
+    const gz = lerp(zMin, zMax, i / 6);
+    L(xMin, yF, gz, xMax, yF, gz, i === 3 ? 0.42 : 0.24, 0);
+  }
+  for (let i = 1; i <= 7; i++) {
+    const gx = lerp(xMin, xMax, i / 8);
+    L(gx, yF, zMin, gx, yF, zMax, i === 4 ? 0.42 : 0.24, 0);
+  }
+
+  // Front & right Vernier calibration ticks
+  for (let i = 0; i <= 24; i++) {
+    const tx = lerp(xMin, xMax, i / 24);
+    const major = i % 6 === 0;
+    const len = major ? 0.052 : 0.026;
+    const hot = i === 11 || i === 24 ? 1 : 0;
+    L(tx, yF, zMax, tx, yF, zMax + len, major ? 0.86 : 0.42, hot);
+  }
+  for (let i = 0; i <= 12; i++) {
+    const tz = lerp(zMin, zMax, i / 12);
+    const major = i % 3 === 0;
+    L(xMax, yF, tz, xMax + (major ? 0.044 : 0.022), yF, tz, major ? 0.72 : 0.36, 0);
+  }
+
+  // 2. Left Vertical Elevation Mast, Astrolabe Finial & Rear Horizon Datum Frame
+  const mX = xMin, mZ = zMin;
+  L(mX, yF, mZ, mX, 0.62, mZ, 0.88, 0);
+  L(mX + 0.034, yF, mZ, mX + 0.034, 0.58, mZ, 0.52, 0);
+  for (let i = 1; i <= 10; i++) {
+    const ty = lerp(yF, 0.58, i / 10);
+    const major = i % 5 === 0;
+    L(mX, ty, mZ, mX + (major ? 0.056 : 0.034), ty, mZ, major ? 0.86 : 0.44, major ? 1 : 0);
+  }
+  // Glowing #ff5a1f diamond astrolabe finial atop elevation mast
+  L(mX, 0.62, mZ, mX + 0.032, 0.665, mZ, 0.96, 1);
+  L(mX + 0.032, 0.665, mZ, mX, 0.71, mZ, 0.96, 1);
+  L(mX, 0.71, mZ, mX - 0.032, 0.665, mZ, 0.96, 1);
+  L(mX - 0.032, 0.665, mZ, mX, 0.62, mZ, 0.96, 1);
+
+  // Rear upper calibration datum bar & probability station drop-guides
+  L(mX + 0.034, 0.58, mZ, xMax, 0.58, mZ, 0.36, 0);
+  L(xMax, yF, mZ, xMax, 0.58, mZ, 0.44, 0);
+  for (let k = 0; k < 5; k++) {
+    const sx = lerp(0.08, 0.68, k / 4);
+    L(sx, 0.555, mZ, sx, 0.58, mZ, 0.66, k === 0 ? 1 : 0);
+  }
+
+  // 3. Center Upright 3D Circular Bayesian Bifurcation Lens Gate (Y-Z plane at x = -0.10)
+  const xL = -0.10, yL = -0.175, zL = 0.05;
+  const rOut = 0.205, rIn = 0.128;
+  // Twin trunnion pedestal struts anchoring lens to calibration deck
+  L(xL, yF, zL - 0.23, xL, yL - 0.04, zL - rOut * 0.96, 0.74, 0);
+  L(xL, yF, zL + 0.23, xL, yL - 0.04, zL + rOut * 0.96, 0.74, 0);
+  L(xL - 0.04, yF, zL - 0.23, xL + 0.04, yF, zL - 0.23, 0.68, 0);
+  L(xL - 0.04, yF, zL + 0.23, xL + 0.04, yF, zL + 0.23, 0.68, 0);
+
+  const nLensOut = 32;
+  for (let i = 0; i < nLensOut; i++) {
+    const a0 = (i / nLensOut) * TAU, a1 = ((i + 1) / nLensOut) * TAU;
+    L(xL, yL + Math.sin(a0) * rOut, zL + Math.cos(a0) * rOut,
+      xL, yL + Math.sin(a1) * rOut, zL + Math.cos(a1) * rOut, 0.86, 0);
+  }
+  const nLensIn = 24;
+  for (let i = 0; i < nLensIn; i++) {
+    const a0 = (i / nLensIn) * TAU, a1 = ((i + 1) / nLensIn) * TAU;
+    L(xL, yL + Math.sin(a0) * rIn, zL + Math.cos(a0) * rIn,
+      xL, yL + Math.sin(a1) * rIn, zL + Math.cos(a1) * rIn, 0.98, 1);
+  }
+  for (let q = 0; q < 8; q++) {
+    const a = (q / 8) * TAU;
+    const card = (q & 1) === 0;
+    const r0 = card ? rIn * 0.82 : rIn * 1.06;
+    const r1 = card ? rOut * 1.08 : rOut * 0.98;
+    L(xL, yL + Math.sin(a) * r0, zL + Math.cos(a) * r0,
+      xL, yL + Math.sin(a) * r1, zL + Math.cos(a) * r1, card ? 0.88 : 0.48, card ? 1 : 0);
+  }
+
+  return segs;
+})();
+
+const _learnSegBuf = Array.from({ length: LEARN_STAGE_3D.length }, () => [0, 0, 0, 0, 0, 0]);
+
+function stepLearn(dt) {
+  learnState.clock += dt;
+  learnState.scrubU = 0.57 + 0.36 * Math.sin(learnState.clock * 0.64);
+  learnState.lensPulse = Math.max(0, learnState.lensPulse - dt * 1.25);
+
+  for (let i = 0; i < LEARN_ORB_N; i++) {
+    const o = learnState.orbs[i];
+    const prevU = o.u;
+    let nextU = prevU + o.spd * dt;
+    if (o.kind === 1 && prevU < 0.434 && nextU >= 0.434) {
+      learnState.lensPulse = 1.0;
+    }
+    if (nextU >= 1) {
+      nextU -= 1;
+    }
+    o.u = nextU;
+  }
+}
+
+function learnSlots(t) {
+  const S = G.S * 0.86;
+  const cx = G.cx, cy = G.cy + G.S * 0.04;
+  const yaw = -0.24 + Math.sin(t * 0.22) * 0.14;
+  const pitch = 0.40 + Math.sin(t * 0.28) * 0.028;
+  const cyw = Math.cos(yaw), syw = Math.sin(yaw);
+  const cp = Math.cos(pitch), spn = Math.sin(pitch);
+
+  let _px = 0, _py = 0;
+  const proj3 = (x, y, z) => {
+    const x1 = x * cyw + z * syw;
+    const z1 = -x * syw + z * cyw;
+    const y2 = y * cp - z1 * spn;
+    const z2 = y * spn + z1 * cp;
+    const sc = (4.2 / Math.max(0.9, 4.2 - z2 * 0.54)) * S;
+    _px = cx + x1 * sc;
+    _py = cy - y2 * sc;
+  };
+
+  const nStage = Math.round(N * 0.33);
+  const nManifold = Math.round(N * 0.30);
+  const nCaliper = Math.round(N * 0.10);
+  const nTowers = Math.round(N * 0.14);
+  const nOrbs = Math.max(64, N - nStage - nManifold - nCaliper - nTowers);
+
+  // 1. Project precomputed 3D Vernier calibration deck, elevation mast & Bayesian lens gate
+  const stLen = LEARN_STAGE_3D.length;
+  for (let i = 0; i < stLen; i++) {
+    const sg = LEARN_STAGE_3D[i];
+    const dst = _learnSegBuf[i];
+    proj3(sg[0], sg[1], sg[2]);
+    dst[0] = _px; dst[1] = _py;
+    proj3(sg[3], sg[4], sg[5]);
+    dst[2] = _px; dst[3] = _py;
+    dst[4] = sg[6]; dst[5] = sg[7];
+  }
+  let s = traceInto(_learnSegBuf, nStage, 0);
+
+  // 2. 3D Exponential Phase-Space Manifold, Blazing #ff5a1f Reality Crest, Baseline Drag & Gap Plumb-Lines
+  const xU0 = -0.76, xU1 = 0.76;
+  const zCenter = 0.05, zHalf = 0.23;
+  const nHeroCurve = Math.round(nManifold * 0.24);
+  const nBaseCurve = Math.round(nManifold * 0.11);
+  const nGapLines = Math.round(nManifold * 0.13);
+  const nLongRibs = Math.round(nManifold * 0.32);
+  const nCrossRibs = nManifold - nHeroCurve - nBaseCurve - nGapLines - nLongRibs;
+
+  // Twin-filament blazing #ff5a1f reality exponential cliff curve along center ridge (v = 0)
+  for (let i = 0; i < nHeroCurve && s < N; i++) {
+    const u = ((i >> 1) + 0.5) / Math.max(1, nHeroCurve >> 1);
+    const x = lerp(xU0, xU1, u);
+    const zOff = (i & 1) ? 0.008 : -0.008;
+    const y = learnRealY(u, 0, t) + ((i & 1) ? 0.004 : 0);
+    proj3(x, y, zCenter + zOff);
+    SX[s] = _px; SY[s] = _py; SA[s] = u > 0.43 ? 1.0 : 0.86; SC[s] = 1; s++;
+  }
+
+  // Bone-white linear intuition / silent-drag baseline curve
+  for (let i = 0; i < nBaseCurve && s < N; i++) {
+    const u = (i + 0.5) / Math.max(1, nBaseCurve);
+    proj3(lerp(xU0, xU1, u), learnBaseY(u), zCenter);
+    SX[s] = _px; SY[s] = _py; SA[s] = 0.78; SC[s] = 0; s++;
+  }
+
+  // 9 Vertical #ff5a1f calibration-gap plumb-lines X-raying the compounding divergence
+  const nPlumbs = 9;
+  const perPlumb = Math.max(4, Math.floor(nGapLines / nPlumbs));
+  for (let p = 0; p < nPlumbs; p++) {
+    const cnt = p === nPlumbs - 1 ? (nGapLines - perPlumb * (nPlumbs - 1)) : perPlumb;
+    const u = lerp(0.47, 0.98, p / (nPlumbs - 1));
+    const x = lerp(xU0, xU1, u);
+    const y0 = learnBaseY(u), y1 = learnRealY(u, 0, t);
+    for (let j = 0; j < cnt && s < N; j++) {
+      const f = (j + 0.5) / Math.max(1, cnt);
+      proj3(x, lerp(y0, y1, f), zCenter);
+      SX[s] = _px; SY[s] = _py; SA[s] = 0.42 + 0.50 * f; SC[s] = f > 0.18 ? 1 : 0; s++;
+    }
+  }
+
+  // 6 Longitudinal 3D manifold filaments flanking the central exponential crest
+  const vLanes = [-1.0, -0.64, -0.32, 0.32, 0.64, 1.0];
+  const perLane = Math.max(8, Math.floor(nLongRibs / vLanes.length));
+  for (let li = 0; li < vLanes.length; li++) {
+    const v = vLanes[li];
+    const cnt = li === vLanes.length - 1 ? (nLongRibs - perLane * (vLanes.length - 1)) : perLane;
+    const alLane = 0.66 - Math.abs(v) * 0.24;
+    const z = zCenter + v * zHalf;
+    for (let j = 0; j < cnt && s < N; j++) {
+      const u = (j + 0.5) / Math.max(1, cnt);
+      proj3(lerp(xU0, xU1, u), learnRealY(u, v, t), z);
+      SX[s] = _px; SY[s] = _py; SA[s] = alLane; SC[s] = 0; s++;
+    }
+  }
+
+  // 10 Transverse iso-scale cross-ribs sculpting the 3D surface curvature
+  const nCross = 10;
+  const perCross = Math.max(6, Math.floor(nCrossRibs / nCross));
+  for (let ci = 0; ci < nCross; ci++) {
+    const u = lerp(0.08, 0.98, ci / (nCross - 1));
+    const cnt = ci === nCross - 1 ? (nCrossRibs - perCross * (nCross - 1)) : perCross;
+    const x = lerp(xU0, xU1, u);
+    const hotRib = Math.abs(u - learnState.scrubU) < 0.055 ? 1 : 0;
+    for (let j = 0; j < cnt && s < N; j++) {
+      const v = ((j + 0.5) / Math.max(1, cnt)) * 2 - 1;
+      proj3(x, learnRealY(u, v, t), zCenter + v * zHalf);
+      SX[s] = _px; SY[s] = _py; SA[s] = hotRib ? 0.88 : 0.46; SC[s] = hotRib && Math.abs(v) < 0.35 ? 1 : 0; s++;
+    }
+  }
+
+  // 3. Sliding 3D Vernier Caliper Target Ring, Vertical Plumb-Line & Floor Coordinate Ripple
+  const su = learnState.scrubU;
+  const sxW = lerp(xU0, xU1, su);
+  const syReal = learnRealY(su, 0, t);
+  const yF = -0.39;
+  const nCalRing = Math.round(nCaliper * 0.42);
+  const nCalPlumb = Math.round(nCaliper * 0.24);
+  const nFloorRing = nCaliper - nCalRing - nCalPlumb;
+  const calSpin = escapement(t, 2.8, TAU / 16);
+
+  for (let i = 0; i < nCalRing && s < N; i++) {
+    const th = calSpin + (i / Math.max(1, nCalRing)) * TAU;
+    const rad = (i % 6 === 0) ? 0.072 : 0.056;
+    proj3(sxW + Math.cos(th) * rad * 0.35, syReal + Math.sin(th) * rad, zCenter + Math.cos(th) * rad * 0.94);
+    SX[s] = _px; SY[s] = _py; SA[s] = 0.98; SC[s] = 1; s++;
+  }
+  for (let i = 0; i < nCalPlumb && s < N; i++) {
+    const f = (i + 0.5) / Math.max(1, nCalPlumb);
+    proj3(sxW, lerp(yF, syReal, f), zCenter);
+    SX[s] = _px; SY[s] = _py; SA[s] = 0.88; SC[s] = 1; s++;
+  }
+  const ripple = 0.052 + 0.032 * (0.5 + 0.5 * Math.sin(t * 3.8));
+  for (let i = 0; i < nFloorRing && s < N; i++) {
+    const inner = (i & 1) === 0;
+    const th = ((i >> 1) / Math.max(1, nFloorRing >> 1)) * TAU;
+    const rr = inner ? 0.034 : ripple;
+    proj3(sxW + Math.cos(th) * rr, yF + 0.002, zCenter + Math.sin(th) * rr);
+    SX[s] = _px; SY[s] = _py; SA[s] = inner ? 0.96 : 0.72; SC[s] = 1; s++;
+  }
+
+  // 4. Rear-Right 3D Boltzmann Softmax Probability Spectrum Columns (live temperature wave)
+  const temp = 0.50 + 0.46 * (0.5 + 0.5 * Math.sin(t * 0.78));
+  let sumExp = 0;
+  for (let k = 0; k < 5; k++) {
+    const e = Math.exp(LEARN_LOGITS[k] / temp);
+    _learnProbs[k] = e;
+    sumExp += e;
+  }
+  for (let k = 0; k < 5; k++) _learnProbs[k] /= (sumExp || 1);
+
+  const perTower = Math.max(16, Math.floor(nTowers / 5));
+  const zT = -0.35, hwT = 0.034, hdT = 0.034;
+  for (let k = 0; k < 5; k++) {
+    const cnt = k === 4 ? (nTowers - perTower * 4) : perTower;
+    const tx = lerp(0.08, 0.68, k / 4);
+    const hT = 0.065 + _learnProbs[k] * 1.15;
+    const yTop = yF + hT;
+    const isPeak = k === 0 ? 1 : 0;
+    const nCap = Math.round(cnt * 0.34);
+    const nPillars = cnt - nCap;
+
+    // 4 glowing 3D top-cap bevel edges
+    for (let j = 0; j < nCap && s < N; j++) {
+      const side = j & 3;
+      const u = ((j >> 2) + 0.5) / Math.max(1, Math.ceil(nCap * 0.25));
+      const f = u * 2 - 1;
+      let pxT = tx, pzT = zT;
+      if (side === 0) { pxT += f * hwT; pzT -= hdT; }
+      else if (side === 1) { pxT += hwT; pzT += f * hdT; }
+      else if (side === 2) { pxT -= f * hwT; pzT += hdT; }
+      else { pxT -= hwT; pzT -= f * hdT; }
+      proj3(pxT, yTop, pzT);
+      SX[s] = _px; SY[s] = _py; SA[s] = isPeak ? 1.0 : 0.88; SC[s] = isPeak; s++;
+    }
+    // 4 vertical 3D prism edges rising from yF to yTop
+    for (let j = 0; j < nPillars && s < N; j++) {
+      const corner = j & 3;
+      const f = ((j >> 2) + 0.5) / Math.max(1, Math.ceil(nPillars * 0.25));
+      const cxT = tx + ((corner & 1) ? hwT : -hwT);
+      const czT = zT + ((corner & 2) ? hdT : -hdT);
+      proj3(cxT, lerp(yF, yTop, f), czT);
+      SX[s] = _px; SY[s] = _py; SA[s] = (isPeak ? 0.88 : 0.62) * (0.45 + 0.55 * f); SC[s] = isPeak && f > 0.72 ? 1 : 0; s++;
+    }
+  }
+
+  // 5. Live 3D Bayesian Evidence Orbs Filtering Through the Aperture + Lens Resonance Pulse
+  const nPulseRing = Math.round(nOrbs * 0.16);
+  const nOrbPool = Math.max(8, nOrbs - nPulseRing);
+  const pLife = learnState.lensPulse;
+  const rPulse = 0.128 + (1 - pLife) * 0.082;
+  for (let i = 0; i < nPulseRing && s < N; i++) {
+    const th = (i / Math.max(1, nPulseRing)) * TAU + t * 0.9;
+    const rad = pLife > 0.03 ? rPulse : 0.128;
+    const alP = pLife > 0.03 ? clamp(pLife * 1.15, 0.28, 1.0) : 0.42;
+    proj3(-0.10, -0.175 + Math.sin(th) * rad, zCenter + Math.cos(th) * rad);
+    SX[s] = _px; SY[s] = _py; SA[s] = alP; SC[s] = 1; s++;
+  }
+
+  const perOrb = Math.max(6, Math.floor(nOrbPool / LEARN_ORB_N));
+  for (let oi = 0; oi < LEARN_ORB_N; oi++) {
+    const o = learnState.orbs[oi];
+    const cnt = oi === LEARN_ORB_N - 1 ? Math.max(0, N - s) : perOrb;
+    const u = o.u;
+    const passed = u >= 0.434;
+    const isHot = o.kind === 1 && passed ? 1 : 0;
+
+    // Smoothly converge into lens aperture at u=0.434, then bifurcate onto signal vs. baseline track
+    const lensFunnel = Math.exp(-Math.pow((u - 0.434) / 0.14, 2));
+    const ozW = zCenter + o.lat * (1 - 0.85 * lensFunnel);
+    const oxW = lerp(xU0, xU1, u);
+    const oyW = (!passed || o.kind === 1)
+      ? learnRealY(u, 0, t)
+      : lerp(learnRealY(0.434, 0, t), learnBaseY(u), clamp((u - 0.434) / 0.09, 0, 1));
+
+    const nCore = Math.max(2, Math.round(cnt * 0.58));
+    const nTail = Math.max(0, cnt - nCore);
+    for (let j = 0; j < nCore && s < N; j++) {
+      const f = (j + 0.5) / nCore;
+      const ySph = 1 - 2 * f;
+      const rSph = Math.sqrt(Math.max(0, 1 - ySph * ySph)) * 0.028;
+      const th = j * 2.39996323 + t * 3.4;
+      proj3(oxW + Math.cos(th) * rSph, oyW + ySph * 0.028, ozW + Math.sin(th) * rSph);
+      SX[s] = _px; SY[s] = _py; SA[s] = isHot ? 1.0 : 0.92; SC[s] = isHot; s++;
+    }
+    for (let j = 0; j < nTail && s < N; j++) {
+      const f = (j + 0.5) / Math.max(1, nTail);
+      const uBack = Math.max(0, u - f * 0.075);
+      const bxW = lerp(xU0, xU1, uBack);
+      const byW = (uBack < 0.434 || o.kind === 1)
+        ? learnRealY(uBack, 0, t)
+        : lerp(learnRealY(0.434, 0, t), learnBaseY(uBack), clamp((uBack - 0.434) / 0.09, 0, 1));
+      proj3(bxW, byW, ozW);
+      SX[s] = _px; SY[s] = _py; SA[s] = (1 - f * 0.74) * 0.84; SC[s] = isHot; s++;
+    }
+  }
+  fillRemainder(s);
+}
+
+// ---------------------------------------------------------------------------
 // 9. PROJECT 4 · sphaera (sphaera.senkrov.com)
 // UI-free futuristic/steampunk planetary armillary orrery & orbital constellation:
 // 3D Earth w/ crisp continent coastlines, double atmospheric limb, north aurora oval,
@@ -4232,6 +4633,7 @@ const SCENE_BUILDERS = {
   sand: sandSlots,
   town: townSlots,
   'blood-crescent': bloodCrescentSlots,
+  learn: learnSlots,
   globe: globeSlots,
   realm: realmSlots,
 };
@@ -4398,6 +4800,7 @@ function step(t, dt, allowUpload = true) {
     if (activeScene === 'sand') stepSand(dt, true);
     else if (activeScene === 'arcade') stepArcade(dt);
     else if (activeScene === 'blood-crescent') stepBloodCrescent(dt);
+    else if (activeScene === 'learn') stepLearn(dt);
   }
 
   computeSlots(t, dt);

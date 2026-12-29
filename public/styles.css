@@ -135,7 +135,7 @@ body.tv-mode #bots {
 .tab:focus { outline: none; }
 .tab:focus-visible { outline: 1px solid var(--fg); outline-offset: 4px; }
 
-/* Page 1: Right-Rail 4-Project Staircase */
+/* Page 1: Right-Rail 5-Project Staircase */
 .index {
   position: relative;
   z-index: 4;
@@ -145,8 +145,8 @@ body.tv-mode #bots {
   flex-direction: column;
   justify-content: center;
   align-items: flex-end;
-  gap: clamp(6px, 1.45vh, 20px);
-  padding: 6vh clamp(20px, 4.2vw, 72px);
+  gap: clamp(4px, 1.2vh, 17px);
+  padding: 5.5vh clamp(20px, 4.2vw, 72px);
   pointer-events: none;
   transition: opacity 0.32s ease, transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
@@ -159,8 +159,8 @@ body.tv-mode .index {
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 0.55em;
-  padding: 0.36em 0 0.44em 2em;
+  gap: 0.48em;
+  padding: 0.30em 0 0.38em 2em;
   color: inherit;
   text-decoration: none;
   text-align: right;
@@ -171,7 +171,7 @@ body.tv-mode .index {
 }
 
 .t {
-  font-size: clamp(32px, 4.35vw, 82px);
+  font-size: clamp(30px, 4.05vw, 76px);
   font-weight: 350;
   letter-spacing: -0.035em;
   line-height: 0.92;
@@ -682,11 +682,11 @@ body.tv-mode .index {
   .index {
     justify-content: flex-end;
     gap: 2px;
-    padding: 44vh 20px max(18px, env(safe-area-inset-bottom));
+    padding: 40vh 20px max(16px, env(safe-area-inset-bottom));
   }
-  .index a { width: 100%; padding: 0.36em 0 0.40em; gap: 0.38em; }
+  .index a { width: 100%; padding: 0.30em 0 0.34em; gap: 0.34em; }
   .index a:hover .t, .index a:hover .m, .index a.on .t, .index a.on .m { transform: none; }
-  .t { font-size: clamp(25px, 8.1vw, 46px); }
+  .t { font-size: clamp(23px, 7.5vw, 42px); }
   .m { font-size: 10.5px; }
 
   .tv-view {
