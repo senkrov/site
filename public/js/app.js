@@ -1,19 +1,13 @@
-// nev senkrov — 3D WebGL nanobot showcase + categorized Rick & Morty commercials archive (/tv).
-// Thousands of autonomous physical nanobots form 10 living 3D geometric & floral sculptures
-// at rest, flying in curved flocking streams to assemble each project's live 3D world on hover.
+// nev senkrov — bare-bones 3D WebGL nanobot showcase.
+// Autonomous physical nanobots form 10 living 3D geometric & floral sculptures at rest,
+// flying in curved flocking streams to assemble each project's live 3D world on hover.
 
-import { COMMERCIAL_CATEGORIES, COMMERCIALS } from './episodes.js';
-
-// Declarative homepage project showcase.
-// Uncomment any inactive line below to re-enable its link and live 3D nanobot diorama:
 export const PROJECTS = [
-  { id: 'arcade', title: 'arcade', host: 'arcade.senkrov.com', url: 'https://arcade.senkrov.com', scene: 'arcade', active: true },
-  { id: 'sand', title: 'sand is cool', host: 'sand.senkrov.com', url: 'https://sand.senkrov.com', scene: 'sand', active: true },
+  { id: 'sanctum', title: 'sanctum', host: 'sanctum.senkrov.com', url: 'https://sanctum.senkrov.com', scene: 'sanctum', active: true },
   { id: 'trade-frontier', title: 'trade frontier', host: 'tf.senkrov.com', url: 'https://tf.senkrov.com', scene: 'town', active: true },
-  { id: 'blood-crescent', title: 'blood crescent', host: 'bc.senkrov.com', url: 'https://bc.senkrov.com', scene: 'blood-crescent', active: true },
+  { id: 'sand', title: 'sand is cool', host: 'sand.senkrov.com', url: 'https://sand.senkrov.com', scene: 'sand', active: true },
+  { id: 'arcade', title: 'arcade', host: 'arcade.senkrov.com', url: 'https://arcade.senkrov.com', scene: 'arcade', active: true },
   { id: 'learn', title: 'learn', host: 'learn.senkrov.com', url: 'https://learn.senkrov.com', scene: 'learn', active: true },
-  // { id: 'sphaera', title: 'sphaera', host: 'sphaera.senkrov.com', url: 'https://sphaera.senkrov.com', scene: 'globe', active: true },
-  // { id: 'realm-of-carbon', title: 'realm of carbon', host: 'roc.senkrov.com', url: 'https://roc.senkrov.com', scene: 'realm', active: true },
 ];
 
 const activeProjects = PROJECTS.filter((p) => p.active !== false);
@@ -43,28 +37,6 @@ if (nav && activeProjects.length > 0) {
 }
 
 const rows = [...document.querySelectorAll('.index a')];
-const brand = document.getElementById('brand');
-const tabs = [...document.querySelectorAll('.tab[data-page]')];
-
-const tvView = document.getElementById('tv-view');
-const tvCats = document.getElementById('tv-cats');
-const tvScreen = document.getElementById('tv-screen');
-const tvVideo = document.getElementById('tv-video');
-const tvStatic = document.getElementById('tv-static');
-const tvNowCh = document.getElementById('tv-now-ch');
-const tvNowTitle = document.getElementById('tv-now-title');
-const tvNowEp = document.getElementById('tv-now-ep');
-const tvNowCat = document.getElementById('tv-now-cat');
-const tvPrev = document.getElementById('tv-prev');
-const tvPlay = document.getElementById('tv-play');
-const tvNext = document.getElementById('tv-next');
-const tvTime = document.getElementById('tv-time');
-const tvAutoNext = document.getElementById('tv-autonext');
-const tvMute = document.getElementById('tv-mute');
-const tvFull = document.getElementById('tv-full');
-const tvListLabel = document.getElementById('tv-list-label');
-const tvListCount = document.getElementById('tv-list-count');
-const tvList = document.getElementById('tv-list');
 
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = reduceMQ.matches;
@@ -323,13 +295,11 @@ let gCnt = new Float32Array(1), gVx = new Float32Array(1), gVy = new Float32Arra
 let W = 0, H = 0, DPR = 1;
 const G = {
   cx: 0, cy: 0, S: 1, mobile: false, f0: 1e9, f1: 1e9, fy0: 1e9, fy1: 1e9,
-  page: 'home',
 };
 
 function syncFade() {
   if (!renderer) return;
-  if (G.page === 'tv') renderer.setFade(1e9, 1e9, 1e9, 1e9);
-  else renderer.setFade(G.f0, G.f1, G.fy0, G.fy1);
+  renderer.setFade(G.f0, G.f1, G.fy0, G.fy1);
 }
 
 function layout() {
@@ -340,31 +310,23 @@ function layout() {
   cv.width = Math.round(W * DPR);
   cv.height = Math.round(H * DPR);
   G.mobile = W < 760 || W / H < 0.9;
-  const inTvDom = document.body.classList.contains('tv-mode');
-  if (inTvDom) {
+  let left = W;
+  for (const a of rows) left = Math.min(left, a.querySelector('.t').getBoundingClientRect().left);
+  if (G.mobile) {
+    const top = clamp(rows[0].getBoundingClientRect().top, H * 0.34, H * 0.62);
     G.cx = W * 0.5;
-    G.cy = H * 0.5;
-    G.S = Math.min(W, H) * 0.39;
-    G.f0 = G.f1 = G.fy0 = G.fy1 = 1e9;
+    G.cy = top * 0.5;
+    G.S = Math.min(W * 0.43, top * 0.43);
+    G.f0 = G.f1 = 1e9;
+    G.fy0 = top - 56;
+    G.fy1 = top + 60;
   } else {
-    let left = W;
-    for (const a of rows) left = Math.min(left, a.querySelector('.t').getBoundingClientRect().left);
-    if (G.mobile) {
-      const top = clamp(rows[0].getBoundingClientRect().top, H * 0.34, H * 0.62);
-      G.cx = W * 0.5;
-      G.cy = top * 0.5;
-      G.S = Math.min(W * 0.43, top * 0.43);
-      G.f0 = G.f1 = 1e9;
-      G.fy0 = top - 56;
-      G.fy1 = top + 60;
-    } else {
-      G.fy0 = G.fy1 = 1e9;
-      G.cx = left * 0.5;
-      G.cy = H * 0.5;
-      G.S = Math.min(H * 0.41, left * 0.39);
-      G.f0 = left - 44;
-      G.f1 = left + 180;
-    }
+    G.fy0 = G.fy1 = 1e9;
+    G.cx = left * 0.5;
+    G.cy = H * 0.5;
+    G.S = Math.min(H * 0.41, left * 0.39);
+    G.f0 = left - 44;
+    G.f1 = left + 180;
   }
 
   if (renderer) {
@@ -400,68 +362,44 @@ function traceInto(segs, count, start) {
   const m = segs.length;
   if (count <= 0 || !m) return start;
   if (m > _traceLens.length) _traceLens = new Float32Array(m * 2);
-  if (G.page !== 'tv') {
-    const key = `${G.page}:${act}:${idleIdx}:${start}:${count}:${m}`;
-    let cnts = traceCache.get(key);
-    if (!cnts) {
-      cnts = new Int32Array(m);
-      let total = 0;
-      for (let i = 0; i < m; i++) {
-        const sg = segs[i];
-        const dx = sg[2] - sg[0], dy = sg[3] - sg[1];
-        const l = Math.sqrt(dx * dx + dy * dy) + 0.35;
-        _traceLens[i] = l;
-        total += l;
-      }
-      total = total || 1;
-      let si = 0, base = 0;
-      for (let j = 0; j < count; j++) {
-        const d = ((j + 0.5) / count) * total;
-        while (si < m - 1 && base + _traceLens[si] < d) base += _traceLens[si++];
-        cnts[si]++;
-      }
-      traceCache.set(key, cnts);
-    }
-    let idx = start;
+  const key = `${act}:${idleIdx}:${start}:${count}:${m}`;
+  let cnts = traceCache.get(key);
+  if (!cnts) {
+    cnts = new Int32Array(m);
+    let total = 0;
     for (let i = 0; i < m; i++) {
-      const c = cnts[i];
-      if (!c) continue;
       const sg = segs[i];
-      const x0 = sg[0], y0 = sg[1], dx = sg[2] - x0, dy = sg[3] - y0, al0 = sg[4], c0 = sg[5];
-      const invC = 1 / c;
-      for (let k = 0; k < c; k++) {
-        const u = (k + 0.5) * invC;
-        SX[idx] = x0 + dx * u;
-        SY[idx] = y0 + dy * u;
-        SA[idx] = al0;
-        SC[idx] = c0;
-        idx++;
-      }
+      const dx = sg[2] - sg[0], dy = sg[3] - sg[1];
+      const l = Math.sqrt(dx * dx + dy * dy) + 0.35;
+      _traceLens[i] = l;
+      total += l;
     }
-    return idx;
+    total = total || 1;
+    let si = 0, base = 0;
+    for (let j = 0; j < count; j++) {
+      const d = ((j + 0.5) / count) * total;
+      while (si < m - 1 && base + _traceLens[si] < d) base += _traceLens[si++];
+      cnts[si]++;
+    }
+    traceCache.set(key, cnts);
   }
-  let total = 0;
+  let idx = start;
   for (let i = 0; i < m; i++) {
+    const c = cnts[i];
+    if (!c) continue;
     const sg = segs[i];
-    const dx = sg[2] - sg[0], dy = sg[3] - sg[1];
-    const l = Math.sqrt(dx * dx + dy * dy);
-    _traceLens[i] = l;
-    total += l;
+    const x0 = sg[0], y0 = sg[1], dx = sg[2] - x0, dy = sg[3] - y0, al0 = sg[4], c0 = sg[5];
+    const invC = 1 / c;
+    for (let k = 0; k < c; k++) {
+      const u = (k + 0.5) * invC;
+      SX[idx] = x0 + dx * u;
+      SY[idx] = y0 + dy * u;
+      SA[idx] = al0;
+      SC[idx] = c0;
+      idx++;
+    }
   }
-  total = total || 1;
-  let si = 0, base = 0;
-  for (let j = 0; j < count; j++) {
-    const d = ((j + 0.5) / count) * total;
-    while (si < m - 1 && base + _traceLens[si] < d) base += _traceLens[si++];
-    const sg = segs[si];
-    const k = _traceLens[si] ? (d - base) / _traceLens[si] : 0;
-    const idx = start + j;
-    SX[idx] = sg[0] + (sg[2] - sg[0]) * k;
-    SY[idx] = sg[1] + (sg[3] - sg[1]) * k;
-    SA[idx] = sg[4];
-    SC[idx] = sg[5];
-  }
-  return start + count;
+  return idx;
 }
 
 function fillRemainder(s) {
@@ -3168,7 +3106,7 @@ function townSlots(t) {
 }
 
 // ---------------------------------------------------------------------------
-// 8b. PROJECT 4 · blood crescent (bc.senkrov.com)
+// 8b. PROJECT 1 · sanctum (sanctum.senkrov.com)
 // 3D eclipsed blood crescent moon overhanging a circular ritual arena inscribed
 // with sacred octagram & rune-ring sigil geometry, while a curved katana carves
 // blazing #ff5a1f Blood Sweep crescent slash arcs and parries incoming phantom
@@ -3359,7 +3297,7 @@ function triggerBloodSlash(impactAng, yHit, rHit, spawnParry) {
   }
 }
 
-function stepBloodCrescent(dt) {
+function stepSanctum(dt) {
   bcState.clock += dt;
   bcState.slashCd = Math.max(0, bcState.slashCd - dt);
 
@@ -3423,7 +3361,7 @@ function stepBloodCrescent(dt) {
   }
 }
 
-function bloodCrescentSlots(t) {
+function sanctumSlots(t) {
   const S = G.S * 0.85;
   const cx = G.cx, cy = G.cy + G.S * 0.035;
   const yaw = Math.sin(t * 0.24) * 0.16;
@@ -4118,524 +4056,12 @@ function learnSlots(t) {
   fillRemainder(s);
 }
 
-// ---------------------------------------------------------------------------
-// 9. PROJECT 4 · sphaera (sphaera.senkrov.com)
-// UI-free futuristic/steampunk planetary armillary orrery & orbital constellation:
-// 3D Earth w/ crisp continent coastlines, double atmospheric limb, north aurora oval,
-// Vernier-graduated 3D armillary gimbal ring w/ trunnion gears, 6 Starlink nodes, and
-// hero 3D solar-winged spacecraft w/ escapement target-lock reticle & nadir radar beam
-// ---------------------------------------------------------------------------
-const CONTINENTS = [
-  // North America
-  [[-166, 65], [-152, 60], [-136, 57], [-125, 49], [-124, 40], [-117, 32], [-106, 22], [-97, 16], [-84, 9], [-79, 9], [-83, 15], [-88, 21], [-97, 26], [-90, 29], [-81, 25], [-76, 35], [-70, 42], [-61, 46], [-55, 51], [-64, 59], [-78, 62], [-95, 69], [-126, 70], [-148, 70]],
-  // Greenland
-  [[-52, 61], [-42, 60], [-24, 69], [-20, 81], [-48, 82], [-68, 76], [-56, 69]],
-  // South America
-  [[-78, 9], [-62, 10], [-50, 1], [-35, -6], [-39, -18], [-48, -28], [-58, -38], [-66, -47], [-69, -55], [-74, -47], [-71, -32], [-71, -18], [-81, -5]],
-  // Africa
-  [[-17, 15], [-13, 28], [-6, 35], [10, 37], [25, 32], [33, 30], [43, 12], [51, 12], [42, 0], [40, -14], [33, -26], [20, -35], [15, -24], [12, -8], [9, 4], [-8, 5]],
-  // Eurasia (with India, Indochina, Korea, Kamchatka)
-  [[-9, 37], [-9, 43], [-2, 48], [4, 52], [10, 56], [6, 61], [18, 69], [42, 68], [72, 72], [104, 76], [142, 72], [174, 66], [160, 54], [142, 51], [132, 43], [127, 36], [121, 31], [114, 22], [108, 16], [104, 2], [99, 13], [91, 22], [80, 14], [77, 8], [72, 20], [63, 25], [55, 25], [48, 29], [36, 36], [27, 40], [15, 44], [5, 43]],
-  // Japan
-  [[130, 31], [136, 34], [141, 38], [145, 44], [140, 42], [135, 36]],
-  // Maritime SE Asia (Sumatra / Borneo / Java / New Guinea)
-  [[96, 5], [104, -3], [114, -8], [106, -6], [99, 1]],
-  [[109, 1], [117, 6], [118, -3], [111, -3]],
-  [[132, -2], [142, -5], [150, -10], [141, -8], [134, -5]],
-  // Australia
-  [[114, -22], [122, -17], [131, -12], [137, -15], [142, -11], [149, -20], [153, -28], [148, -38], [138, -35], [128, -32], [115, -34]],
-  // UK & Madagascar & New Zealand
-  [[-6, 50], [1, 51], [-2, 58], [-6, 56]],
-  [[44, -25], [47, -15], [50, -15], [47, -25]],
-  [[167, -45], [175, -37], [178, -39], [170, -46]],
-];
-
-// Precomputed polygon AABBs for fast point-in-continent rejection
-const CONTINENT_BBOX = CONTINENTS.map((poly) => {
-  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
-  for (let i = 0; i < poly.length; i++) {
-    const x = poly[i][0], y = poly[i][1];
-    if (x < x0) x0 = x; if (x > x1) x1 = x;
-    if (y < y0) y0 = y; if (y > y1) y1 = y;
-  }
-  return [x0, x1, y0, y1];
-});
-
-function inPoly(x, y, poly) {
-  let inside = false;
-  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
-    const pi = poly[i], pj = poly[j];
-    const xi = pi[0], yi = pi[1], xj = pj[0], yj = pj[1];
-    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
-  }
-  return inside;
-}
-
-function inAnyContinent(lon, lat) {
-  for (let c = 0; c < CONTINENTS.length; c++) {
-    const bb = CONTINENT_BBOX[c];
-    if (lon >= bb[0] && lon <= bb[1] && lat >= bb[2] && lat <= bb[3] && inPoly(lon, lat, CONTINENTS[c])) return true;
-  }
-  return false;
-}
-
-function subsolar(date) {
-  const n = date.getTime() / 86400000 + 2440587.5 - 2451545.0;
-  const L = (280.46 + 0.9856474 * n) % 360;
-  const g = ((357.528 + 0.9856003 * n) % 360) * DEG;
-  const lambda = (L + 1.915 * Math.sin(g) + 0.02 * Math.sin(2 * g)) * DEG;
-  const eps = (23.439 - 0.0000004 * n) * DEG;
-  const dec = Math.asin(Math.sin(eps) * Math.sin(lambda));
-  const ra = Math.atan2(Math.cos(eps) * Math.sin(lambda), Math.cos(lambda));
-  const gmst = ((280.46061837 + 360.98564736629 * n) % 360) * DEG;
-  const lon = ra - gmst;
-  return [Math.cos(dec) * Math.sin(lon), Math.sin(dec), Math.cos(dec) * Math.cos(lon)];
-}
-
-const globe = { coast: null, pts: null, sun: subsolar(new Date()), sunAt: -10, tilt: 0.34 };
-
-function llToVec(lonDeg, latDeg) {
-  const lat = latDeg * DEG, lon = lonDeg * DEG;
-  const cl = Math.cos(lat);
-  return [cl * Math.sin(lon), Math.sin(lat), cl * Math.cos(lon)];
-}
-
-// Build crisp unit-sphere coastline outline samples + 3D tangent vectors
-function buildGlobeCoast(n) {
-  const segs3 = [];
-  let total = 0;
-  for (const poly of CONTINENTS) {
-    for (let i = 0; i < poly.length; i++) {
-      const a = poly[i], b = poly[(i + 1) % poly.length];
-      const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 4));
-      for (let s = 0; s < steps; s++) {
-        const p0 = llToVec(lerp(a[0], b[0], s / steps), lerp(a[1], b[1], s / steps));
-        const p1 = llToVec(lerp(a[0], b[0], (s + 1) / steps), lerp(a[1], b[1], (s + 1) / steps));
-        const len = Math.hypot(p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]);
-        if (len > 1e-5) {
-          segs3.push([p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], len]);
-          total += len;
-        }
-      }
-    }
-  }
-  const out = new Float32Array(n * 3);
-  let si = 0, base = 0;
-  for (let j = 0; j < n; j++) {
-    const d = ((j + 0.5) / n) * total;
-    while (si < segs3.length - 1 && base + segs3[si][6] < d) base += segs3[si++][6];
-    const sg = segs3[si];
-    const k = sg[6] ? (d - base) / sg[6] : 0;
-    const x = lerp(sg[0], sg[3], k), y = lerp(sg[1], sg[4], k), z = lerp(sg[2], sg[5], k);
-    const rl = Math.hypot(x, y, z) || 1;
-    const o = j * 3;
-    out[o] = x / rl; out[o + 1] = y / rl; out[o + 2] = z / rl;
-  }
-  return out;
-}
-
-function globeLand(n) {
-  const out = [];
-  let Mx = Math.ceil(n / 0.25);
-  const invDeg = 1 / DEG;
-  for (let tries = 0; tries < 4 && out.length < n * 3; tries++) {
-    out.length = 0;
-    const invMx = 2 / Mx;
-    for (let i = 0; i < Mx; i++) {
-      const y = 1 - (i + 0.5) * invMx, r = Math.sqrt(1 - y * y), th = i * 2.399963;
-      const x = Math.cos(th) * r, z = Math.sin(th) * r;
-      if (inAnyContinent(Math.atan2(x, z) * invDeg, Math.asin(y) * invDeg)) out.push(x, y, z);
-    }
-    Mx = Math.ceil((Mx * n * 1.08) / Math.max(1, out.length / 3));
-  }
-  const pts = new Float32Array(n * 3), have = Math.max(1, out.length / 3);
-  for (let j = 0; j < n; j++) {
-    const k = (Math.floor((j * have) / n) % have) * 3;
-    pts[j * 3] = out[k]; pts[j * 3 + 1] = out[k + 1]; pts[j * 3 + 2] = out[k + 2];
-  }
-  return pts;
-}
-
-function globeSlots(t) {
-  const S = G.S;
-  const R = S * 0.64;
-  const R2 = R * R;
-  const cx = G.cx, cy = G.cy;
-
-  const nLimb = Math.round(N * 0.095);
-  const nAurora = Math.round(N * 0.042);
-  const nCoast = Math.round(N * 0.35);
-  const nLand = Math.round(N * 0.065);
-  const nGrat = Math.round(N * 0.040);
-  const nOrb = Math.round(N * 0.105);
-  const nNodes = Math.round(N * 0.043);
-  const nArm = N - nLimb - nAurora - nCoast - nLand - nGrat - nOrb - nNodes;
-
-  if (!globe.coast || globe.coast.length !== nCoast * 3) globe.coast = buildGlobeCoast(nCoast);
-  if (!globe.pts || globe.pts.length !== nLand * 3) globe.pts = globeLand(nLand);
-  if (t - globe.sunAt > 1 || t < globe.sunAt) { globe.sun = subsolar(new Date()); globe.sunAt = t; }
-
-  const psi = -2.38 + t * 0.042;
-  const cp = Math.cos(psi), spn = Math.sin(psi);
-  const ct = Math.cos(globe.tilt), st = Math.sin(globe.tilt);
-
-  const sunX = globe.sun[0], sunY = globe.sun[1], sunZ = globe.sun[2];
-  const rSunX1 = sunX * cp + sunZ * spn;
-  const rSunZ1 = -sunX * spn + sunZ * cp;
-  const rSunY2 = sunY * ct - rSunZ1 * st;
-  const kx = clamp(rSunX1 * 0.55 + 0.42, -1, 1);
-  const ky = clamp(rSunY2 * 0.55 + 0.32, -1, 1);
-  const kz = 0.78;
-  const kl = Math.sqrt(kx * kx + ky * ky + kz * kz) || 1;
-  const lx = kx / kl, ly = ky / kl, lz = kz / kl;
-
-  let s = 0;
-
-  // 1. Double atmospheric limb glow
-  const nInnerLimb = Math.round(nLimb * 0.68);
-  const invInnerL = TAU / Math.max(1, nInnerLimb);
-  const invOuterL = TAU / Math.max(1, nLimb - nInnerLimb);
-  const rOutLimb = R * 1.032;
-  for (let i = 0; i < nLimb; i++) {
-    const inner = i < nInnerLimb;
-    const th = inner ? i * invInnerL : (i - nInnerLimb) * invOuterL;
-    const dx = Math.cos(th), dy = Math.sin(th);
-    const rimLit = clamp((dx * lx - dy * ly) * 0.5 + 0.62, 0.25, 1);
-    const rr = inner ? R : rOutLimb;
-    SX[s] = cx + dx * rr; SY[s] = cy + dy * rr;
-    SA[s] = inner ? (0.50 + 0.48 * rimLit) : (0.18 + 0.24 * rimLit);
-    SC[s] = 0; s++;
-  }
-
-  // 2. North Polar Aurora Oval
-  const invAur = 1 / nAurora;
-  for (let i = 0; i < nAurora; i++) {
-    const f = i * invAur;
-    const lon = f * TAU + t * 0.26;
-    const curtain = (i % 3) * 0.015;
-    const lat = (68.5 + 2.2 * Math.sin(f * TAU * 5 + t * 1.9)) * DEG;
-    const rad = 1.016 + curtain + 0.007 * Math.sin(f * TAU * 11 - t * 2.5);
-    const cl = Math.cos(lat) * rad;
-    const x1 = cl * Math.cos(lon), y0 = Math.sin(lat) * rad, z0 = cl * Math.sin(lon);
-    const y2 = y0 * ct - z0 * st, z2 = y0 * st + z0 * ct;
-    const vis = z2 > -0.15 ? clamp(0.48 + z2 * 0.65, 0.22, 0.92) : 0.10;
-    SX[s] = cx + x1 * R; SY[s] = cy - y2 * R; SA[s] = vis * (1 - curtain * 18); SC[s] = 0; s++;
-  }
-
-  // 3. Crisp 3D Continent Coastline Outlines (zero allocations!)
-  const C = globe.coast;
-  for (let i = 0; i < nCoast; i++) {
-    const o = i * 3;
-    const cx0 = C[o], cy0 = C[o + 1], cz0 = C[o + 2];
-    const x1 = cx0 * cp + cz0 * spn, z1 = -cx0 * spn + cz0 * cp;
-    const y2 = cy0 * ct - z1 * st, z2 = cy0 * st + z1 * ct;
-    let a = 0.06;
-    if (z2 > 0) {
-      let lit = x1 * lx + y2 * ly + z2 * lz;
-      if (lit < 0) lit = 0; else if (lit > 1) lit = 1;
-      let fz = 0.48 + 0.78 * z2;
-      if (fz < 0.42) fz = 0.42; else if (fz > 1.0) fz = 1.0;
-      a = (0.66 + 0.34 * lit) * fz;
-    }
-    SX[s] = cx + x1 * R; SY[s] = cy - y2 * R; SA[s] = a; SC[s] = 0; s++;
-  }
-
-  // 4. Subtle Interior Landmass Stipple + Delicate Graticule
-  const P = globe.pts;
-  for (let i = 0; i < nLand; i++) {
-    const o = i * 3;
-    const px0 = P[o], py0 = P[o + 1], pz0 = P[o + 2];
-    const x1 = px0 * cp + pz0 * spn, z1 = -px0 * spn + pz0 * cp;
-    const y2 = py0 * ct - z1 * st, z2 = py0 * st + z1 * ct;
-    let a = 0.03;
-    if (z2 > 0) {
-      let lit = x1 * lx + y2 * ly + z2 * lz;
-      if (lit < 0) lit = 0; else if (lit > 1) lit = 1;
-      a = (0.12 + 0.22 * lit) * (0.4 + 0.6 * z2);
-    }
-    SX[s] = cx + x1 * R; SY[s] = cy - y2 * R; SA[s] = a; SC[s] = 0; s++;
-  }
-  const nLines = 6, perG = Math.floor(nGrat / nLines);
-  for (let li = 0; li < nLines; li++) {
-    const cnt = li === nLines - 1 ? nGrat - perG * (nLines - 1) : perG;
-    const invCnt = TAU / Math.max(1, cnt);
-    const isLat = li < 2;
-    const lat = li === 0 ? 0 : -0.42;
-    const cLat = Math.cos(lat), sLat = Math.sin(lat);
-    const lon = ((li - 2) / 4) * Math.PI;
-    const cLon = Math.cos(lon), sLon = Math.sin(lon);
-    for (let j = 0; j < cnt; j++) {
-      const th = j * invCnt;
-      let x, y, z;
-      if (isLat) {
-        x = cLat * Math.cos(th); y = sLat; z = cLat * Math.sin(th);
-      } else {
-        const sth = Math.sin(th);
-        x = sth * cLon; y = Math.cos(th); z = sth * sLon;
-      }
-      const x1 = x * cp + z * spn, z1 = -x * spn + z * cp;
-      const y2 = y * ct - z1 * st, z2 = y * st + z1 * ct;
-      SX[s] = cx + x1 * R; SY[s] = cy - y2 * R; SA[s] = z2 > 0 ? 0.15 * z2 + 0.04 : 0.03; SC[s] = 0; s++;
-    }
-  }
-
-  // 5. Inclined 3D LEO Orbital Tracks + 6 Synchronized Starlink Constellation Satellites
-  const incISS = 0.94, ascISS = -0.24, rISS = R * 1.26;
-  const incSL = 1.24, ascSL = 0.62, rSL = R * 1.14;
-  const ciISS = Math.cos(incISS), siISS = Math.sin(incISS), caISS = Math.cos(ascISS), saISS = Math.sin(ascISS);
-  const ciSL = Math.cos(incSL), siSL = Math.sin(incSL), caSL = Math.cos(ascSL), saSL = Math.sin(ascSL);
-  const issA = 0.50 + Math.sin(t * 0.24) * 0.34;
-  const issMod = ((issA % TAU) + TAU) % TAU;
-  const nISSOrb = Math.round(nOrb * 0.60);
-  const nSLOrb = nOrb - nISSOrb;
-  const invISS = TAU / Math.max(1, nISSOrb);
-
-  for (let i = 0; i < nISSOrb; i++) {
-    const th = i * invISS;
-    const ox = Math.cos(th), oz = Math.sin(th);
-    const y0 = oz * siISS, zp = oz * ciISS;
-    const x1 = ox * caISS + zp * saISS, z0 = -ox * saISS + zp * caISS;
-    const y2 = y0 * ct - z0 * st, z2 = y0 * st + z0 * ct;
-    const rx = x1 * rISS, ry = y2 * rISS;
-    const behind = z2 < 0 && rx * rx + ry * ry < R2;
-    let dTh = Math.abs(th - issMod);
-    if (dTh > Math.PI) dTh = TAU - dTh;
-    SX[s] = cx + rx; SY[s] = cy - ry;
-    SA[s] = behind ? 0.08 : (dTh < 0.40 ? 0.94 : 0.58);
-    SC[s] = (!behind && dTh < 0.16) ? 1 : 0; s++;
-  }
-  const invSL = TAU / Math.max(1, nSLOrb);
-  for (let i = 0; i < nSLOrb; i++) {
-    const th = i * invSL;
-    const ox = Math.cos(th), oz = Math.sin(th);
-    const y0 = oz * siSL, zp = oz * ciSL;
-    const x1 = ox * caSL + zp * saSL, z0 = -ox * saSL + zp * caSL;
-    const y2 = y0 * ct - z0 * st, z2 = y0 * st + z0 * ct;
-    const rx = x1 * rSL, ry = y2 * rSL;
-    const behind = z2 < 0 && rx * rx + ry * ry < R2;
-    SX[s] = cx + rx; SY[s] = cy - ry; SA[s] = behind ? 0.06 : 0.30; SC[s] = 0; s++;
-  }
-
-  // 6 Miniature Winged Starlink Constellation Nodes in dedicated fixed slots
-  const nSatCount = 6;
-  const perNode = Math.max(1, Math.floor(nNodes / nSatCount));
-  for (let k = 0; k < nSatCount; k++) {
-    const slA = t * 0.32 + k * (TAU / nSatCount) + 0.3;
-    const ox = Math.cos(slA), oz = Math.sin(slA);
-    const y0 = oz * siSL, zp = oz * ciSL;
-    const x1 = ox * caSL + zp * saSL, z0 = -ox * saSL + zp * caSL;
-    const y2 = y0 * ct - z0 * st, z2 = y0 * st + z0 * ct;
-    const oxN = Math.cos(slA + 0.04), ozN = Math.sin(slA + 0.04);
-    const y0N = ozN * siSL, zpN = ozN * ciSL;
-    const nx1 = oxN * caSL + zpN * saSL, nz0 = -oxN * saSL + zpN * caSL;
-    const ny2 = y0N * ct - nz0 * st;
-    const rx = x1 * rSL, ry = y2 * rSL;
-    const behind = z2 < 0 && rx * rx + ry * ry < R2;
-    const mx = cx + rx, my = cy - ry;
-    const ang = Math.atan2(-(ny2 - y2), nx1 - x1) - 0.35;
-    const cA = Math.cos(ang), sA = Math.sin(ang);
-    const cnt = k === nSatCount - 1 ? nNodes - perNode * (nSatCount - 1) : perNode;
-    const invCnt = 2 / Math.max(1, cnt);
-    for (let j = 0; j < cnt; j++) {
-      const f = (j + 0.5) * invCnt - 1;
-      const isCore = Math.abs(f) < 0.22;
-      const span = f * S * 0.034;
-      SX[s] = mx + cA * span; SY[s] = my + sA * span;
-      SA[s] = behind ? 0.05 : (isCore ? 1.0 : 0.85);
-      SC[s] = (!behind && isCore) ? 1 : 0; s++;
-    }
-  }
-
-  // 6. Steampunk/Futuristic Vernier Armillary Gimbal Ring + Polar Spindles + Hero 3D Winged Spacecraft
-  const armSegs = [];
-  const L = (x0, y0, x1, y1, al = 0.86, c = 0) => armSegs.push([x0, y0, x1, y1, al, c]);
-  const arc2 = (xc, yc, rx, ry, a0, a1, stp, al = 0.86, c = 0) => {
-    for (let k = 0; k < stp; k++) {
-      const t0 = lerp(a0, a1, k / stp), t1 = lerp(a0, a1, (k + 1) / stp);
-      L(xc + Math.cos(t0) * rx, yc + Math.sin(t0) * ry, xc + Math.cos(t1) * rx, yc + Math.sin(t1) * ry, al, c);
-    }
-  };
-
-  const rArm = R * 1.38;
-  const armPrecess = escapement(t, 2.2, TAU / 144);
-  const npY = 1.03 * ct, npY2 = 1.38 * ct;
-  const spY = -1.03 * ct, spY2 = -1.38 * ct;
-  L(cx, cy - npY * R, cx, cy - npY2 * R, 0.62, 0);
-  L(cx, cy - spY * R, cx, cy - spY2 * R, 0.45, 0);
-  arc2(cx, cy - npY2 * R, S * 0.015, S * 0.015, 0, TAU, 6, 0.88, 1);
-  arc2(cx, cy - spY2 * R, S * 0.013, S * 0.013, 0, TAU, 6, 0.68, 0);
-
-  const armSegN = 64;
-  for (let i = 0; i < armSegN; i++) {
-    const a0 = (i / armSegN) * TAU, a1 = ((i + 1) / armSegN) * TAU;
-    L(cx + Math.cos(a0) * rArm, cy + Math.sin(a0) * rArm, cx + Math.cos(a1) * rArm, cy + Math.sin(a1) * rArm, 0.36, 0);
-    L(cx + Math.cos(a0) * (rArm * 1.035), cy + Math.sin(a0) * (rArm * 1.035),
-      cx + Math.cos(a1) * (rArm * 1.035), cy + Math.sin(a1) * (rArm * 1.035), 0.22, 0);
-  }
-  for (let k = 0; k < 48; k++) {
-    const a = armPrecess + (k / 48) * TAU;
-    const major = k % 6 === 0;
-    const r0 = rArm * (major ? 0.972 : 0.996);
-    const r1 = rArm * (major ? 1.055 : 1.032);
-    L(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0, cx + Math.cos(a) * r1, cy + Math.sin(a) * r1, major ? 0.85 : 0.38, major && (k % 12 === 0) ? 1 : 0);
-  }
-  const trunRot = escapement(t, 3.0, -TAU / 12);
-  for (const side of [-1, 1]) {
-    const gx = cx + side * rArm * 1.018, gy = cy;
-    arc2(gx, gy, S * 0.026, S * 0.026, 0, TAU, 8, 0.82, 0);
-    arc2(gx, gy, S * 0.010, S * 0.010, 0, TAU, 5, 0.95, 1);
-    for (let spk = 0; spk < 4; spk++) {
-      const a = trunRot + spk * (Math.PI * 0.5);
-      L(gx - Math.cos(a) * S * 0.024, gy - Math.sin(a) * S * 0.024, gx + Math.cos(a) * S * 0.024, gy + Math.sin(a) * S * 0.024, 0.55, 0);
-    }
-  }
-
-  // Hero 3D Solar-Winged Spacecraft on the ISS orbit
-  const oxI = Math.cos(issA), ozI = Math.sin(issA);
-  const sx1 = oxI * caISS + (ozI * ciISS) * saISS;
-  const sy2 = (ozI * siISS) * ct - (-oxI * saISS + (ozI * ciISS) * caISS) * st;
-  const oxIN = Math.cos(issA + 0.04), ozIN = Math.sin(issA + 0.04);
-  const snx1 = oxIN * caISS + (ozIN * ciISS) * saISS;
-  const sny2 = (ozIN * siISS) * ct - (-oxIN * saISS + (ozIN * ciISS) * caISS) * st;
-  const satX = cx + sx1 * rISS, satY = cy - sy2 * rISS;
-  const gndX = cx + sx1 * R, gndY = cy - sy2 * R;
-
-  // 3D Nadir Telemetry Plumb-Line & Pulsing Ground-Track Footprint Ring on Earth's surface!
-  for (let seg = 0; seg < 5; seg++) {
-    const f0 = 0.18 + seg * 0.16, f1 = f0 + 0.10;
-    L(lerp(satX, gndX, f0), lerp(satY, gndY, f0), lerp(satX, gndX, f1), lerp(satY, gndY, f1), 0.78, 1);
-  }
-  const pulseR = S * (0.020 + 0.014 * (0.5 + 0.5 * Math.sin(t * 4.2)));
-  arc2(gndX, gndY, pulseR, pulseR * 0.72, 0, TAU, 10, 0.92, 1);
-  arc2(gndX, gndY, S * 0.007, S * 0.007, 0, TAU, 5, 1.0, 1);
-
-  // Spacecraft chassis + twin outstretched rectangular solar panel wings
-  const tAng = Math.atan2(-(sny2 - sy2), snx1 - sx1);
-  const wAng = tAng - 0.36;
-  const wx = Math.cos(wAng), wy = Math.sin(wAng);
-  const bx = -Math.sin(wAng) * 0.78, by = Math.cos(wAng) * 0.78;
-  const scP = (u, v) => [satX + (u * wx + v * bx) * S, satY + (u * wy + v * by) * S];
-  const sL = (u0, v0, u1, v1, al = 0.96, c = 0) => {
-    const p0 = scP(u0, v0), p1 = scP(u1, v1);
-    L(p0[0], p0[1], p1[0], p1[1], al, c);
-  };
-  const bw = 0.032, bh = 0.024;
-  sL(-bw, -bh, bw, -bh, 1, 1); sL(bw, -bh, bw, bh, 1, 1);
-  sL(bw, bh, -bw, bh, 1, 1);   sL(-bw, bh, -bw, -bh, 1, 1);
-  sL(0, -bh, 0, -bh - 0.024, 0.92, 1); // forward telemetry antenna mast
-  sL(-0.014, -bh - 0.024, 0.014, -bh - 0.024, 0.92, 1);
-  for (const side of [-1, 1]) {
-    const uIn = side * 0.044, uOut = side * 0.148, vh = 0.026;
-    sL(side * bw, 0, uIn, 0, 0.96, 1);
-    sL(uIn, -vh, uOut, -vh, 0.98, 0);
-    sL(uOut, -vh, uOut, vh, 0.98, 0);
-    sL(uOut, vh, uIn, vh, 0.98, 0);
-    sL(uIn, vh, uIn, -vh, 0.98, 0);
-    const uMid1 = lerp(uIn, uOut, 0.34), uMid2 = lerp(uIn, uOut, 0.67);
-    sL(uMid1, -vh, uMid1, vh, 0.54, 0);
-    sL(uMid2, -vh, uMid2, vh, 0.54, 0);
-    sL(uIn, 0, uOut, 0, 0.54, 0);
-  }
-
-  // Snappy Escapement Target-Lock Astrolabe Reticle orbiting the spacecraft (ZERO UI text boxes!)
-  const retRot = escapement(t, 3.5, TAU / 16);
-  const retR = S * 0.072;
-  arc2(satX, satY, retR, retR, retRot + 0.25, retRot + 1.32, 6, 0.85, 1);
-  arc2(satX, satY, retR, retR, retRot + Math.PI + 0.25, retRot + Math.PI + 1.32, 6, 0.85, 1);
-  for (let q = 0; q < 4; q++) {
-    const a = -retRot * 0.5 + q * (Math.PI * 0.5) + Math.PI * 0.25;
-    const r0 = S * 0.054, r1 = S * 0.084;
-    L(satX + Math.cos(a) * r0, satY + Math.sin(a) * r0, satX + Math.cos(a) * r1, satY + Math.sin(a) * r1, 0.92, q % 2 === 0 ? 1 : 0);
-  }
-
-  s = traceInto(armSegs, nArm, s);
-  fillRemainder(s);
-}
-
-// ---------------------------------------------------------------------------
-// 10. PROJECT 5 · realm of carbon (roc.senkrov.com)
-// Rotating 3D banded gas giant + Keplerian ring w/ Cassini gap + 256 sectors + moons
-// ---------------------------------------------------------------------------
-function realmSlots(t) {
-  const S = G.S, R = S * 0.42, cx = G.cx, cy = G.cy;
-  const tilt = -0.25, pitch = 0.28;
-  const cr = Math.cos(tilt), sr = Math.sin(tilt);
-  const cp = Math.cos(pitch), spn = Math.sin(pitch);
-
-  const nPlanet = Math.round(N * 0.36);
-  const nRing = Math.round(N * 0.44);
-  const nSec = Math.round(N * 0.12);
-  const nMoon1 = Math.round(N * 0.045);
-  const nMoon2 = N - nPlanet - nRing - nSec - nMoon1;
-  let s = 0;
-
-  // 3D rotating banded planet
-  const spin = t * 0.22;
-  for (let i = 0; i < nPlanet; i++) {
-    const y0 = 1 - ((i + 0.5) / nPlanet) * 2;
-    const rr = Math.sqrt(Math.max(0, 1 - y0 * y0));
-    const th = i * 2.399963 + spin * (1 + 0.22 * (1 - y0 * y0));
-    const x0 = Math.cos(th) * rr, z0 = Math.sin(th) * rr;
-    const y1 = y0 * cp - z0 * spn, z1 = y0 * spn + z0 * cp;
-    const x2 = x0 * cr - y1 * sr, y2 = x0 * sr + y1 * cr;
-    const band = 0.72 + 0.28 * Math.sin(y0 * 14);
-    const lit = clamp(-0.48 * x2 - 0.52 * y2 + 0.70 * z1, 0, 1);
-    const a = z1 > 0 ? (0.18 + 0.82 * lit) * band : 0.12;
-    put(s++, cx + x2 * R, cy + y2 * R, tilt, a, 0);
-  }
-
-  // Keplerian multi-band planetary ring with Cassini division gap
-  const R2 = R * R;
-  const invRing = 1 / nRing;
-  for (let i = 0; i < nRing; i++) {
-    const f = i * invRing;
-    const u = f < 0.56 ? f * (0.54 / 0.56) : 0.63 + (f - 0.56) * (0.37 / 0.44);
-    const rr = 0.64 + u * 0.52;
-    const omega = 0.42 / (rr * Math.sqrt(rr));
-    const phi = (i * 2.399963) + t * omega;
-    const sp = Math.sin(phi);
-    const ex = Math.cos(phi) * rr * S, ey = sp * rr * S * 0.28;
-    const x = ex * cr - ey * sr, y = ex * sr + ey * cr;
-    const behind = sp < 0 && x * x + y * y < R2;
-    const su = Math.sin(u * 26);
-    SX[s] = cx + x; SY[s] = cy + y; SA[s] = behind ? 0.12 : (0.45 + 0.45 * su * su); SC[s] = 0; s++;
-  }
-
-  // 256-sector outer orbital boundary ring
-  for (let i = 0; i < nSec; i++) {
-    const sector = (i * 256 / nSec) | 0;
-    const phi = (sector / 256) * TAU + t * 0.03;
-    const rr = 1.32 * S;
-    const ex = Math.cos(phi) * rr, ey = Math.sin(phi) * rr * 0.34;
-    const x = ex * cr - ey * sr, y = ex * sr + ey * cr;
-    put(s++, cx + x, cy + y, phi + tilt + Math.PI * 0.5, sector % 16 === 0 ? 0.62 : 0.26, 0);
-  }
-
-  // Two orbiting moons (one crisp off-white, one glowing orange shepherd moon)
-  const moons = [
-    { n: nMoon1, r: 1.24, phi: t * 0.48 + 0.8, rad: 0.056, acc: 1 },
-    { n: nMoon2, r: 0.82, phi: -t * 0.68 + 2.9, rad: 0.042, acc: 0 },
-  ];
-  for (const m of moons) {
-    const mx = Math.cos(m.phi) * m.r * S, my = Math.sin(m.phi) * m.r * S * 0.30;
-    const mcx = cx + mx * cr - my * sr, mcy = cy + mx * sr + my * cr;
-    for (let i = 0; i < m.n && s < N; i++) {
-      const r = Math.sqrt((i + 0.5) / m.n) * m.rad * S;
-      const th = i * 2.399963;
-      put(s++, mcx + Math.cos(th) * r, mcy + Math.sin(th) * r, th + Math.PI * 0.5, 0.98, m.acc);
-    }
-  }
-  fillRemainder(s);
-}
-
 const SCENE_BUILDERS = {
-  arcade: arcadeSlots,
-  sand: sandSlots,
+  sanctum: sanctumSlots,
   town: townSlots,
-  'blood-crescent': bloodCrescentSlots,
+  sand: sandSlots,
+  arcade: arcadeSlots,
   learn: learnSlots,
-  globe: globeSlots,
-  realm: realmSlots,
 };
 const PROJECT_FORMS = activeProjects.map((p) => SCENE_BUILDERS[p.scene] || townSlots);
 
@@ -4654,7 +4080,7 @@ function syncIdleClock(nowMs = performance.now(), allowMorph = true) {
   const nextIdx = Math.floor(elapsed / IDLE_DUR) % IDLE_FORMS.length;
   if (nextIdx !== idleIdx) {
     idleIdx = nextIdx;
-    if (allowMorph && !reduce && G.page !== 'tv' && act === 0) {
+    if (allowMorph && !reduce && act === 0) {
       assign(t, true);
     }
     return true;
@@ -4794,14 +4220,12 @@ function seed() {
 }
 
 function step(t, dt, allowUpload = true) {
-  // Advance interactive project sub-simulations when active on home page
-  if (G.page !== 'tv') {
-    const activeScene = act > 0 && activeProjects[act - 1] ? activeProjects[act - 1].scene : '';
-    if (activeScene === 'sand') stepSand(dt, true);
-    else if (activeScene === 'arcade') stepArcade(dt);
-    else if (activeScene === 'blood-crescent') stepBloodCrescent(dt);
-    else if (activeScene === 'learn') stepLearn(dt);
-  }
+  // Advance interactive project sub-simulations when active
+  const activeScene = act > 0 && activeProjects[act - 1] ? activeProjects[act - 1].scene : '';
+  if (activeScene === 'sand') stepSand(dt, true);
+  else if (activeScene === 'arcade') stepArcade(dt);
+  else if (activeScene === 'sanctum') stepSanctum(dt);
+  else if (activeScene === 'learn') stepLearn(dt);
 
   computeSlots(t, dt);
 
@@ -4810,7 +4234,7 @@ function step(t, dt, allowUpload = true) {
   while (pulses.length && pulses[0].r > 760) pulses.shift();
   const hasPulses = pulses.length > 0;
   const ptrStrength = ptr.a * ptr.wake;
-  const hasPtr = G.page !== 'tv' && ptrStrength > 0.008;
+  const hasPtr = ptrStrength > 0.008;
   const ptrX = ptr.x, ptrY = ptr.y, p0x = ptr.px, p0y = ptr.py;
   const ptrVx = ptr.vx, ptrVy = ptr.vy;
   const ptrSpd = Math.sqrt(ptrVx * ptrVx + ptrVy * ptrVy);
@@ -5090,16 +4514,13 @@ function draw2D() {
   ctx2d.lineWidth = 2.15;
   ctx2d.lineCap = 'round';
   const LV = 10;
-  const doFade = G.page !== 'tv';
   const invFx = 1 / Math.max(1, G.f1 - G.f0);
   const invFy = 1 / Math.max(1, G.fy1 - G.fy0);
   for (let b = 0; b < 20; b++) _b2d[b].length = 0;
   for (let i = 0; i < N; i++) {
     let a = al[i];
-    if (doFade) {
-      if (px[i] > G.f0) a *= 1 - 0.76 * clamp((px[i] - G.f0) * invFx, 0, 1);
-      if (py[i] > G.fy0) a *= 1 - 0.76 * clamp((py[i] - G.fy0) * invFy, 0, 1);
-    }
+    if (px[i] > G.f0) a *= 1 - 0.76 * clamp((px[i] - G.f0) * invFx, 0, 1);
+    if (py[i] > G.fy0) a *= 1 - 0.76 * clamp((py[i] - G.fy0) * invFy, 0, 1);
     const lv = clamp(Math.ceil(a * LV), 1, LV) - 1;
     const pass = (ac[i] > 0.5 || alert[i] > 0.5) ? 10 : 0;
     _b2d[pass + lv].push(i);
@@ -5198,7 +4619,7 @@ function still() {
 
 function setAct(i) {
   clearTimeout(leaveTimer);
-  if (G.page === 'tv' || i === act) return;
+  if (i === act) return;
   act = i;
   syncIdleClock(performance.now(), false);
   nav.classList.toggle('lit', i > 0);
@@ -5207,407 +4628,7 @@ function setAct(i) {
   if (reduce) still();
 }
 
-// ---------------------------------------------------------------------------
-// 14. Categorized Rick & Morty Commercials Archive (/tv) + Public SPA Router
-// ---------------------------------------------------------------------------
-const TV_STORAGE_KEY = 'senkrov.rm.tv.v1';
-
-function fmtShortClock(sec) {
-  const s = Math.max(0, Math.round(Number.isFinite(sec) ? sec : 0));
-  const m = (s / 60) | 0;
-  const r = s % 60;
-  return `${m}:${String(r).padStart(2, '0')}`;
-}
-
-function loadTvState() {
-  try {
-    const raw = localStorage.getItem(TV_STORAGE_KEY);
-    if (!raw) return { lastId: COMMERCIALS[0]?.id || '', category: 'all', autoNext: true, soundOn: true };
-    const p = JSON.parse(raw);
-    const validCat = COMMERCIAL_CATEGORIES.some((c) => c.id === p.category) ? p.category : 'all';
-    return {
-      lastId: typeof p.lastId === 'string' ? p.lastId : '',
-      category: validCat,
-      autoNext: typeof p.autoNext === 'boolean' ? p.autoNext : true,
-      soundOn: typeof p.soundOn === 'boolean' ? p.soundOn : true,
-    };
-  } catch {
-    return { lastId: COMMERCIALS[0]?.id || '', category: 'all', autoNext: true, soundOn: true };
-  }
-}
-
-const tvStore = loadTvState();
-let activeCat = tvStore.category;
-let chanIdx = Math.max(
-  0,
-  COMMERCIALS.findIndex((c) => c.id === tvStore.lastId)
-);
-let staticTimer = 0;
-
-function saveTvState() {
-  try {
-    localStorage.setItem(TV_STORAGE_KEY, JSON.stringify(tvStore));
-  } catch {}
-}
-
-function getFilteredCommercials() {
-  if (activeCat === 'all') return COMMERCIALS;
-  return COMMERCIALS.filter((c) => c.category === activeCat);
-}
-
-function triggerStaticFlash() {
-  if (!tvStatic || reduce) return;
-  clearTimeout(staticTimer);
-  tvStatic.classList.add('flash');
-  staticTimer = setTimeout(() => {
-    tvStatic.classList.remove('flash');
-  }, 170);
-}
-
-function syncPlayUI() {
-  if (!tvPlay) return;
-  const playing = Boolean(tvVideo && !tvVideo.paused && !tvVideo.ended);
-  tvPlay.textContent = playing ? 'pause' : 'play';
-  tvPlay.classList.toggle('live', playing);
-}
-
-function syncSoundUI() {
-  if (!tvMute) return;
-  const soundOn = tvVideo && tvVideo.getAttribute('src')
-    ? (!tvVideo.muted && tvVideo.volume > 0)
-    : tvStore.soundOn;
-  tvMute.textContent = soundOn ? 'sound on' : 'muted';
-  tvMute.setAttribute('aria-pressed', String(soundOn));
-  tvMute.classList.toggle('live', soundOn);
-}
-
-function syncAutoNextUI() {
-  if (!tvAutoNext) return;
-  tvAutoNext.textContent = tvStore.autoNext ? 'auto next' : 'manual';
-  tvAutoNext.setAttribute('aria-pressed', String(tvStore.autoNext));
-  tvAutoNext.classList.toggle('live', tvStore.autoNext);
-}
-
-function syncTimeUI() {
-  if (!tvTime) return;
-  const clip = COMMERCIALS[chanIdx] || COMMERCIALS[0];
-  const dur = tvVideo && Number.isFinite(tvVideo.duration) && tvVideo.duration > 0
-    ? tvVideo.duration
-    : (clip?.durationSeconds || 0);
-  const cur = tvVideo && Number.isFinite(tvVideo.currentTime)
-    ? clamp(tvVideo.currentTime, 0, dur || 0)
-    : 0;
-  tvTime.textContent = `${fmtShortClock(cur)} / ${fmtShortClock(dur)}`;
-}
-
-function syncNowPlayingUI() {
-  const clip = COMMERCIALS[chanIdx] || COMMERCIALS[0];
-  if (!clip) return;
-  if (tvNowCh) tvNowCh.textContent = clip.channel.toLowerCase();
-  if (tvNowTitle) tvNowTitle.textContent = clip.title.toLowerCase();
-  if (tvNowEp) tvNowEp.textContent = clip.seasonEpisode;
-  if (tvNowCat) tvNowCat.textContent = clip.categoryLabel;
-  syncTimeUI();
-}
-
-function renderCategoryTabs() {
-  if (!tvCats) return;
-  tvCats.textContent = '';
-  const frag = document.createDocumentFragment();
-  for (const cat of COMMERCIAL_CATEGORIES) {
-    const isOn = cat.id === activeCat;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `cat-tab${isOn ? ' on' : ''}`;
-    btn.dataset.category = cat.id;
-    btn.setAttribute('role', 'tab');
-    btn.setAttribute('aria-selected', String(isOn));
-
-    const lbl = document.createElement('span');
-    lbl.className = 'cat-label';
-    lbl.textContent = cat.label;
-
-    const badge = document.createElement('span');
-    badge.className = 'cat-badge';
-    badge.textContent = String(cat.count);
-
-    btn.append(lbl, badge);
-    btn.addEventListener('click', () => setCategory(cat.id));
-    frag.appendChild(btn);
-  }
-  tvCats.appendChild(frag);
-}
-
-function renderCommercialList(scrollActive = false) {
-  if (!tvList) return;
-  const list = getFilteredCommercials();
-  const catMeta = COMMERCIAL_CATEGORIES.find((c) => c.id === activeCat);
-  if (tvListLabel) {
-    tvListLabel.textContent = activeCat === 'all' ? 'all commercials' : (catMeta?.label || activeCat);
-  }
-  if (tvListCount) {
-    tvListCount.textContent = `${list.length} ${list.length === 1 ? 'clip' : 'clips'}`;
-  }
-
-  tvList.textContent = '';
-  const frag = document.createDocumentFragment();
-  let activeEl = null;
-
-  for (const clip of list) {
-    const isOn = clip.index === chanIdx;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = `comm-item${isOn ? ' on' : ''}`;
-    btn.dataset.index = String(clip.index);
-    btn.dataset.id = clip.id;
-    btn.dataset.category = clip.category;
-    btn.setAttribute('role', 'option');
-    btn.setAttribute('aria-selected', String(isOn));
-
-    const topRow = document.createElement('div');
-    topRow.className = 'comm-top';
-
-    const left = document.createElement('div');
-    left.className = 'comm-left';
-
-    const ch = document.createElement('span');
-    ch.className = 'comm-ch';
-    ch.textContent = `${isOn ? '\u25b6 ' : ''}${clip.channel.toLowerCase()}`;
-
-    const title = document.createElement('span');
-    title.className = 'comm-title';
-    title.textContent = clip.title.toLowerCase();
-
-    left.append(ch, title);
-
-    const dur = document.createElement('span');
-    dur.className = 'comm-dur';
-    dur.textContent = clip.durationFormatted;
-
-    topRow.append(left, dur);
-
-    const subRow = document.createElement('div');
-    subRow.className = 'comm-sub';
-
-    const ep = document.createElement('span');
-    ep.className = 'comm-ep';
-    ep.textContent = clip.seasonEpisode;
-
-    const cat = document.createElement('span');
-    cat.textContent = `\u00b7 ${clip.categoryLabel}`;
-
-    subRow.append(ep, cat);
-    btn.append(topRow, subRow);
-
-    btn.addEventListener('click', () => {
-      selectCommercial(clip.index, { flash: clip.index !== chanIdx, autoPlay: true });
-    });
-
-    if (isOn) activeEl = btn;
-    frag.appendChild(btn);
-  }
-
-  tvList.appendChild(frag);
-  if (scrollActive && activeEl) {
-    activeEl.scrollIntoView({ block: 'nearest' });
-  }
-}
-
-function setCategory(catId) {
-  if (!COMMERCIAL_CATEGORIES.some((c) => c.id === catId)) catId = 'all';
-  activeCat = catId;
-  tvStore.category = catId;
-  saveTvState();
-
-  if (tvCats) {
-    for (const btn of tvCats.querySelectorAll('.cat-tab')) {
-      const on = btn.dataset.category === activeCat;
-      btn.classList.toggle('on', on);
-      btn.setAttribute('aria-selected', String(on));
-    }
-  }
-  renderCommercialList(false);
-}
-
-function tryPlayCommercial() {
-  if (!tvVideo || G.page !== 'tv') return;
-  tvVideo.muted = !tvStore.soundOn;
-  const p = tvVideo.play();
-  if (p && typeof p.catch === 'function') {
-    p.catch(() => {
-      // Fallback to muted playback if browser blocks unmuted autoplay prior to user gesture
-      tvVideo.muted = true;
-      syncSoundUI();
-      const p2 = tvVideo.play();
-      if (p2 && p2.catch) p2.catch(() => {});
-    });
-  }
-}
-
-function selectCommercial(idx, { flash = true, autoPlay = true } = {}) {
-  const nextIdx = ((idx % COMMERCIALS.length) + COMMERCIALS.length) % COMMERCIALS.length;
-  chanIdx = nextIdx;
-  const clip = COMMERCIALS[chanIdx];
-  if (!clip) return;
-
-  tvStore.lastId = clip.id;
-  saveTvState();
-
-  syncNowPlayingUI();
-  renderCommercialList(true);
-
-  if (G.page === 'tv' && tvVideo) {
-    if (flash) triggerStaticFlash();
-    if (tvVideo.getAttribute('src') !== clip.src) {
-      tvVideo.pause();
-      tvVideo.src = clip.src;
-      tvVideo.muted = !tvStore.soundOn;
-      tvVideo.load();
-    } else if (autoPlay) {
-      try { tvVideo.currentTime = 0; } catch {}
-    }
-    syncPlayUI();
-    syncSoundUI();
-    if (autoPlay) {
-      tryPlayCommercial();
-    }
-  }
-}
-
-function stepWithinCategory(delta) {
-  const list = getFilteredCommercials();
-  if (!list.length) return;
-  const pos = list.findIndex((c) => c.index === chanIdx);
-  let target;
-  if (pos === -1) {
-    target = delta >= 0 ? list[0] : list[list.length - 1];
-  } else {
-    target = list[(pos + delta + list.length) % list.length];
-  }
-  selectCommercial(target.index, { flash: true, autoPlay: true });
-}
-
-function togglePlayPause() {
-  if (!tvVideo) return;
-  const clip = COMMERCIALS[chanIdx];
-  if (!tvVideo.getAttribute('src') && clip) {
-    tvVideo.src = clip.src;
-    tvVideo.load();
-  }
-  if (tvVideo.paused || tvVideo.ended) {
-    tryPlayCommercial();
-  } else {
-    tvVideo.pause();
-  }
-  syncPlayUI();
-}
-
-function toggleMute() {
-  if (tvVideo && tvVideo.getAttribute('src')) {
-    tvVideo.muted = !tvVideo.muted;
-    if (!tvVideo.muted && tvVideo.volume === 0) tvVideo.volume = 1;
-    tvStore.soundOn = !tvVideo.muted;
-  } else {
-    tvStore.soundOn = !tvStore.soundOn;
-  }
-  saveTvState();
-  syncSoundUI();
-}
-
-function toggleAutoNext() {
-  tvStore.autoNext = !tvStore.autoNext;
-  saveTvState();
-  syncAutoNextUI();
-}
-
-function toggleFullscreen() {
-  const target = tvScreen || tvVideo;
-  if (!target) return;
-  if (document.fullscreenElement) {
-    document.exitFullscreen().catch(() => {});
-  } else if (typeof target.requestFullscreen === 'function') {
-    target.requestFullscreen().catch(() => {});
-  } else if (tvVideo && typeof tvVideo.webkitEnterFullscreen === 'function') {
-    tvVideo.webkitEnterFullscreen();
-  }
-}
-
-const isRootMount =
-  location.pathname === '/' ||
-  location.pathname === '/index.html' ||
-  location.pathname === '/tv' ||
-  location.pathname === '/tv/';
-
-function setPage(next, syncUrl = true) {
-  const targetPage = next === 'tv' ? 'tv' : 'home';
-  if (targetPage === G.page) return;
-  clearTimeout(leaveTimer);
-  G.page = targetPage;
-  const isTV = targetPage === 'tv';
-
-  tabs.forEach((btn) => {
-    const on = btn.dataset.page === targetPage;
-    btn.classList.toggle('on', on);
-    btn.setAttribute('aria-pressed', String(on));
-  });
-
-  if (isTV) {
-    act = 0;
-    nav.classList.remove('lit');
-    rows.forEach((a) => a.classList.remove('on'));
-    cancelAnimationFrame(raf);
-    raf = 0;
-
-    document.body.classList.add('tv-mode');
-    nav.inert = true;
-    if (tvView) tvView.hidden = false;
-
-    const clip = COMMERCIALS[chanIdx] || COMMERCIALS[0];
-    if (tvVideo && clip) {
-      if (tvVideo.getAttribute('src') !== clip.src) {
-        tvVideo.src = clip.src;
-        tvVideo.muted = !tvStore.soundOn;
-        tvVideo.load();
-      }
-    }
-    syncNowPlayingUI();
-    syncPlayUI();
-    syncSoundUI();
-  } else {
-    if (tvVideo) {
-      tvVideo.pause();
-    }
-    syncPlayUI();
-    if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    }
-    if (tvView) tvView.hidden = true;
-    document.body.classList.remove('tv-mode');
-    nav.inert = false;
-
-    syncIdleClock(performance.now(), false);
-    layout();
-    syncFade();
-    assign(t, false);
-    if (reduce) still();
-    else start();
-  }
-
-  if (syncUrl) {
-    try {
-      if (isRootMount) {
-        const dest = isTV ? '/tv' : '/';
-        if (location.pathname !== dest) history.pushState(null, '', dest);
-      } else {
-        const dest = isTV ? '#tv' : location.pathname + location.search;
-        history.replaceState(null, '', dest);
-      }
-    } catch {}
-  }
-}
-
 function start() {
-  if (G.page === 'tv') return;
   if (reduce) return still();
   cv.classList.add('ready');
   if (!raf && !document.hidden) {
@@ -5617,99 +4638,9 @@ function start() {
 }
 
 if ((renderer || ctx2d) && nav && rows.length >= 1) {
-  renderCategoryTabs();
-  renderCommercialList(false);
-  syncNowPlayingUI();
-  syncAutoNextUI();
-  syncSoundUI();
-  syncPlayUI();
-
   layout();
   seed();
   assign(0, false);
-
-  tabs.forEach((btn) => {
-    btn.addEventListener('click', () => setPage(btn.dataset.page));
-  });
-
-  if (brand) {
-    brand.addEventListener('click', (e) => {
-      e.preventDefault();
-      setPage('home');
-    });
-  }
-
-  if (tvPrev) tvPrev.addEventListener('click', () => stepWithinCategory(-1));
-  if (tvPlay) tvPlay.addEventListener('click', togglePlayPause);
-  if (tvNext) tvNext.addEventListener('click', () => stepWithinCategory(1));
-  if (tvAutoNext) tvAutoNext.addEventListener('click', toggleAutoNext);
-  if (tvMute) tvMute.addEventListener('click', toggleMute);
-  if (tvFull) tvFull.addEventListener('click', toggleFullscreen);
-
-  if (tvVideo) {
-    tvVideo.addEventListener('loadedmetadata', () => {
-      syncTimeUI();
-      syncSoundUI();
-    });
-    tvVideo.addEventListener('durationchange', syncTimeUI);
-    tvVideo.addEventListener('timeupdate', syncTimeUI);
-    tvVideo.addEventListener('play', syncPlayUI);
-    tvVideo.addEventListener('pause', syncPlayUI);
-    tvVideo.addEventListener('volumechange', () => {
-      tvStore.soundOn = !tvVideo.muted && tvVideo.volume > 0;
-      saveTvState();
-      syncSoundUI();
-    });
-    tvVideo.addEventListener('ended', () => {
-      syncPlayUI();
-      if (tvStore.autoNext && G.page === 'tv') {
-        stepWithinCategory(1);
-      }
-    });
-  }
-
-  addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
-    if (G.page !== 'tv') return;
-    if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
-
-    if (e.key === 'ArrowRight') {
-      if (!(e.target instanceof HTMLVideoElement)) {
-        e.preventDefault();
-        stepWithinCategory(1);
-      }
-    } else if (e.key === 'ArrowLeft') {
-      if (!(e.target instanceof HTMLVideoElement)) {
-        e.preventDefault();
-        stepWithinCategory(-1);
-      }
-    } else if (e.key === ' ') {
-      if (!(e.target instanceof Element && e.target.closest('button, a, video'))) {
-        e.preventDefault();
-        togglePlayPause();
-      }
-    } else if (e.key === 'm' || e.key === 'M') {
-      e.preventDefault();
-      toggleMute();
-    } else if (e.key === 'f' || e.key === 'F') {
-      e.preventDefault();
-      toggleFullscreen();
-    } else if (e.key === 'Escape' && document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    }
-  });
-
-  const syncRouteToPage = () => {
-    const wantTV =
-      location.pathname === '/tv' ||
-      location.pathname === '/tv/' ||
-      location.hash === '#tv';
-    setPage(wantTV ? 'tv' : 'home', false);
-  };
-
-  addEventListener('hashchange', syncRouteToPage);
-  addEventListener('popstate', syncRouteToPage);
-  syncRouteToPage();
 
   rows.forEach((a, i) => {
     const enter = () => setAct(i + 1);
@@ -5726,7 +4657,6 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
   });
 
   addEventListener('pointermove', (e) => {
-    if (G.page === 'tv') return;
     if (e.pointerType !== 'mouse' && !ptr.down) return;
     if (ptr.ta === 0) { ptr.x = ptr.px = e.clientX; ptr.y = ptr.py = e.clientY; }
     ptr.tx = e.clientX;
@@ -5736,9 +4666,8 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
 
   addEventListener('pointerdown', (e) => {
     if (
-      G.page === 'tv' ||
       reduce ||
-      (e.target instanceof Element && e.target.closest('a, button, input, .tv-view'))
+      (e.target instanceof Element && e.target.closest('a, button, input'))
     ) {
       return;
     }
@@ -5754,7 +4683,7 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
     if (!ptr.down) return;
     const held = performance.now() - ptr.downAt;
     ptr.down = false;
-    if (held < 240 && e && typeof e.clientX === 'number' && G.page !== 'tv') {
+    if (held < 240 && e && typeof e.clientX === 'number') {
       pulses.push({ x: e.clientX, y: e.clientY, r: 0 });
     }
   };
@@ -5772,10 +4701,8 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
     const nh = Math.round(cr.height) || innerHeight;
     if (nw === W && nh === H) return;
     layout();
-    if (G.page !== 'tv') {
-      assign(t, false);
-      if (reduce) still();
-    }
+    assign(t, false);
+    if (reduce) still();
   };
   addEventListener('resize', onResize);
   if (typeof ResizeObserver !== 'undefined') {
@@ -5788,19 +4715,17 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
     if (document.hidden) {
       cancelAnimationFrame(raf);
       raf = 0;
-      if (tvVideo && G.page === 'tv') tvVideo.pause();
-    } else if (G.page !== 'tv') {
+    } else {
       start();
     }
   });
   addEventListener('pageshow', (e) => {
-    if (e.persisted && G.page !== 'tv') setAct(0);
+    if (e.persisted) setAct(0);
   });
 
   if (reduceMQ.addEventListener) {
     reduceMQ.addEventListener('change', (e) => {
       reduce = e.matches;
-      if (G.page === 'tv') return;
       if (reduce) {
         cancelAnimationFrame(raf);
         raf = 0;
@@ -5811,14 +4736,13 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
     });
   }
 
-  // Incremental background pre-warming ONLY for active projects that need it (sand / globe)
+  // Incremental background pre-warming for sand diorama
   const needSandWarm = activeProjects.some((p) => p.scene === 'sand');
-  const needGlobeWarm = activeProjects.some((p) => p.scene === 'globe');
   const hasRIC = typeof requestIdleCallback === 'function';
-  let warmStage = needSandWarm ? 0 : needGlobeWarm ? 2 : 4;
+  let warmStage = needSandWarm ? 0 : 2;
   function runWarmSlice(deadline) {
-    if (warmStage >= 4) return;
-    if (document.hidden || G.page === 'tv' || farCount > 0 || !cv.classList.contains('ready')) {
+    if (warmStage >= 2) return;
+    if (document.hidden || farCount > 0 || !cv.classList.contains('ready')) {
       setTimeout(queueWarm, 180);
       return;
     }
@@ -5832,41 +4756,29 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
       if (!sand.geoReady) initSand();
       warmStage = 1;
     } else if (warmStage === 1) {
-      if (pumpSandWarm(budget)) warmStage = needGlobeWarm ? 2 : 4;
-    } else if (warmStage === 2) {
-      const nCoast = Math.round(N * 0.35);
-      if (!globe.coast || globe.coast.length !== nCoast * 3) globe.coast = buildGlobeCoast(nCoast);
-      warmStage = 3;
-    } else if (warmStage === 3) {
-      const nLand = Math.round(N * 0.065);
-      if (!globe.pts || globe.pts.length !== nLand * 3) globe.pts = globeLand(nLand);
-      warmStage = 4;
-      return;
+      if (pumpSandWarm(budget)) {
+        warmStage = 2;
+        return;
+      }
     }
     queueWarm();
   }
   function queueWarm() {
-    if (warmStage >= 4) return;
+    if (warmStage >= 2) return;
     if (hasRIC) requestIdleCallback(runWarmSlice);
     else setTimeout(() => runWarmSlice(null), 40);
   }
-  if (warmStage < 4) setTimeout(queueWarm, 400);
+  if (warmStage < 2) setTimeout(queueWarm, 400);
 
-  if (G.page === 'tv') {
-    cv.classList.add('ready');
-  } else if (reduce || document.hidden) {
+  if (reduce || document.hidden) {
     start();
   } else {
-    // 2-frame invisible pre-roll: warms WebGL shader pipeline & V8 JIT while canvas is opacity: 0,
-    // then resets last=0 and smoothly fades the canvas in at locked framerate.
     requestAnimationFrame(() => {
-      if (G.page === 'tv') { cv.classList.add('ready'); return; }
       if (reduce) return still();
       t += 1 / 60;
       step(t, 1 / 60, true);
       render();
       requestAnimationFrame(() => {
-        if (G.page === 'tv') { cv.classList.add('ready'); return; }
         if (reduce) return still();
         t += 1 / 60;
         step(t, 1 / 60, true);

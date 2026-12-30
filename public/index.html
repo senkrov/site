@@ -5,9 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#060606" />
     <meta name="color-scheme" content="dark" />
-    <meta name="description" content="nev senkrov — arcade, sand is cool, trade frontier, blood crescent, learn." />
+    <meta name="description" content="nev senkrov — sanctum, trade frontier, sand is cool, arcade, learn." />
     <meta property="og:title" content="nev senkrov" />
-    <meta property="og:description" content="arcade, sand is cool, trade frontier, blood crescent, learn." />
+    <meta property="og:description" content="sanctum, trade frontier, sand is cool, arcade, learn." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://senkrov.com/" />
     <title>nev senkrov</title>
@@ -20,66 +20,13 @@
 
     <h1 class="name"><a href="/" id="brand">nev senkrov</a></h1>
 
-    <nav class="tabs" id="page-tabs" aria-label="page">
-      <button type="button" class="tab on" data-page="home" aria-pressed="true">home</button>
-      <button type="button" class="tab" data-page="tv" aria-pressed="false">tv</button>
-    </nav>
-
     <nav class="index multi" id="project-index" aria-label="projects">
-      <a href="https://arcade.senkrov.com" data-project="arcade"><span class="t">arcade</span><span class="m">arcade.senkrov.com</span></a>
-      <a href="https://sand.senkrov.com" data-project="sand"><span class="t">sand is cool</span><span class="m">sand.senkrov.com</span></a>
+      <a href="https://sanctum.senkrov.com" data-project="sanctum"><span class="t">sanctum</span><span class="m">sanctum.senkrov.com</span></a>
       <a href="https://tf.senkrov.com" data-project="trade-frontier"><span class="t">trade frontier</span><span class="m">tf.senkrov.com</span></a>
-      <a href="https://bc.senkrov.com" data-project="blood-crescent"><span class="t">blood crescent</span><span class="m">bc.senkrov.com</span></a>
+      <a href="https://sand.senkrov.com" data-project="sand"><span class="t">sand is cool</span><span class="m">sand.senkrov.com</span></a>
+      <a href="https://arcade.senkrov.com" data-project="arcade"><span class="t">arcade</span><span class="m">arcade.senkrov.com</span></a>
       <a href="https://learn.senkrov.com" data-project="learn"><span class="t">learn</span><span class="m">learn.senkrov.com</span></a>
     </nav>
-
-    <main class="tv-view" id="tv-view" aria-label="interdimensional commercials archive" hidden>
-      <div class="tv-cats" id="tv-cats" role="tablist" aria-label="commercial categories"></div>
-
-      <div class="tv-grid">
-        <section class="tv-player-col" aria-label="commercial player">
-          <div class="tv-screen" id="tv-screen">
-            <video id="tv-video" controls playsinline preload="metadata"></video>
-            <div class="tv-static" id="tv-static" aria-hidden="true"></div>
-          </div>
-
-          <div class="tv-meta-bar">
-            <div class="tv-now">
-              <span class="tv-now-ch" id="tv-now-ch">ch 01</span>
-              <h2 class="tv-now-title" id="tv-now-title">simple rick's wafers</h2>
-            </div>
-            <div class="tv-now-tags">
-              <span class="tv-pill" id="tv-now-ep">s03e07</span>
-              <span class="tv-pill" id="tv-now-cat">food &amp; drink</span>
-            </div>
-          </div>
-
-          <div class="tv-controls" aria-label="transport controls">
-            <div class="tv-transport">
-              <button type="button" class="tv-btn" id="tv-prev" aria-label="previous commercial">prev</button>
-              <button type="button" class="tv-btn live" id="tv-play" aria-label="play or pause">play</button>
-              <button type="button" class="tv-btn" id="tv-next" aria-label="next commercial">next</button>
-              <span class="tv-time" id="tv-time">0:00 / 0:31</span>
-            </div>
-            <div class="tv-modes">
-              <button type="button" class="tv-btn live" id="tv-autonext" aria-pressed="true">auto next</button>
-              <button type="button" class="tv-btn live" id="tv-mute" aria-pressed="true">sound on</button>
-              <button type="button" class="tv-btn" id="tv-full" aria-label="fullscreen">full</button>
-            </div>
-          </div>
-
-          <p class="tv-keys" aria-hidden="true">keys · ←/→ prev/next · space play/pause · m mute · f fullscreen</p>
-        </section>
-
-        <section class="tv-list-col" aria-label="commercial channels">
-          <div class="tv-list-head">
-            <span class="tv-list-label" id="tv-list-label">all commercials</span>
-            <span class="tv-list-count" id="tv-list-count">25 clips</span>
-          </div>
-          <div class="tv-list" id="tv-list" role="listbox" aria-label="commercial list"></div>
-        </section>
-      </div>
-    </main>
 
     <script type="module" src="/js/app.js"></script>
   </body>

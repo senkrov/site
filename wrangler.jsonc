@@ -12,7 +12,7 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/tv", "/tv/*", "/media/*"],
+    "run_worker_first": ["/media/*"],
     "html_handling": "auto-trailing-slash",
     "not_found_handling": "none"
   },
