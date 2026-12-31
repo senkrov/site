@@ -40,10 +40,8 @@ const rows = [...document.querySelectorAll('.index a')];
 
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = reduceMQ.matches;
-const touch = matchMedia('(hover: none)').matches;
 
 const TAU = Math.PI * 2;
-const DEG = Math.PI / 180;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const lerp = (a, b, k) => a + (b - a) * k;
 
@@ -245,10 +243,16 @@ function initGL(canvas, count) {
   return api;
 }
 
-const rawN = clamp(Math.round((innerWidth * innerHeight) / 68), 9000, 20000);
+const BOT_AREA_PER = 68;
+const BOT_MIN = 4200;
+const BOT_MAX = 20000;
+const BOT_FALLBACK_MAX = 6500;
+const BOT_CRUISE = 1.34;
+const BOT_AGILITY = 1.40;
+const rawN = clamp(Math.round((innerWidth * innerHeight) / BOT_AREA_PER), BOT_MIN, BOT_MAX);
 const renderer = initGL(cv, rawN);
 const ctx2d = !renderer && cv && cv.getContext ? cv.getContext('2d') : null;
-const N = renderer ? rawN : Math.min(rawN, 6500);
+const N = renderer ? rawN : Math.min(rawN, BOT_FALLBACK_MAX);
 
 // ---------------------------------------------------------------------------
 // 2. Bot state & spatial arrays
@@ -257,14 +261,10 @@ const px = new Float32Array(N), py = new Float32Array(N);
 const vx = new Float32Array(N), vy = new Float32Array(N);
 const sz = new Float32Array(N); // physical 3D sphere radius (CSS px)
 const al = new Float32Array(N), ac = new Float32Array(N);
-const sp = new Float32Array(N); // personal max speed multiplier (varying classes)
-const ag = new Float32Array(N); // personal thrust / agility multiplier
-const agCap = new Float32Array(N); // pre-clamped agility for servo rate
-const ph = new Float32Array(N); // personal phase
 const bank = new Float32Array(N); // transit arc curvature
-const delay = new Float32Array(N); // role-prioritized wavefront launch stagger
+const delay = new Float32Array(N); // angular wavefront launch stagger
 const glint = new Float32Array(N); // docking shimmer on formation morphs
-const alert = new Float32Array(N); // brief vanguard accent on formation morphs
+const alert = new Float32Array(N); // brief outer-rim accent on formation morphs
 const disrupt = new Float32Array(N); // viscoelastic fluid wake relaxation (0..1)
 const buoy = new Float32Array(N); // per-bot 3D depth buoyancy scale for volumetric parting
 const slipBias = new Float32Array(N); // organic centerline streamline symmetry-breaker
@@ -353,13 +353,6 @@ function layout() {
 // ---------------------------------------------------------------------------
 const traceCache = new Map();
 let _traceLens = new Float32Array(128);
-
-function put(s, x, y, _h, a, c) {
-  SX[s] = x;
-  SY[s] = y;
-  SA[s] = a;
-  SC[s] = c;
-}
 
 function traceInto(segs, count, start) {
   const m = segs.length;
@@ -658,7 +651,6 @@ function icosaDodecaSlots(t) {
   const nEdges = Math.round(N * 0.24);
   const nStell = Math.round(N * 0.40);
   const nDual = Math.round(N * 0.22);
-  const nGimb = N - nEdges - nStell - nDual;
   let s = 0;
 
   // 1. 30 twin-rail primary icosahedral beams
@@ -1673,16 +1665,6 @@ const sand = {
 };
 const CRUCIBLE_WALLS = [-0.56, -0.30, 0.34, 0.60];
 let _railU = 0, _railV = 0, _railNear = false;
-
-function pushArcSegs(segs, toSc, cu, cv, ru, rv, a0, a1, steps, al, c = 0) {
-  for (let i = 0; i < steps; i++) {
-    const t0 = lerp(a0, a1, i / steps);
-    const t1 = lerp(a0, a1, (i + 1) / steps);
-    const p0 = toSc(cu + Math.cos(t0) * ru, cv + Math.sin(t0) * rv);
-    const p1 = toSc(cu + Math.cos(t1) * ru, cv + Math.sin(t1) * rv);
-    segs.push([p0[0], p0[1], p1[0], p1[1], al, c]);
-  }
-}
 
 // Architectural steampunk Warren-trussed chute (crisp upper sliding deck + lower chord + diagonal web struts)
 function pushTrussChute(segs, toSc, pts, depth, al = 0.96, c = 0) {
@@ -4074,11 +4056,13 @@ const PROJECT_FORMS = activeProjects.map((p) => SCENE_BUILDERS[p.scene] || townS
 let act = 0; // 0 = idle gallery, 1..5 = hovered/focused project
 let idleIdx = 0;
 const IDLE_DUR = 9.0;
-const idleEpochMs = performance.now();
+let idleEpochMs = performance.now();
 let morphCount = 0;
 
-// Continuous background 9s shape clock — only resets on full page reload
+// 9s idle-shape clock. Pauses during project previews so leaving hover does not
+// immediately jump to whichever sculpture the wall clock reached meanwhile.
 function syncIdleClock(nowMs = performance.now(), allowMorph = true) {
+  if (act !== 0) return false;
   const elapsed = Math.max(0, (nowMs - idleEpochMs) * 0.001);
   const nextIdx = Math.floor(elapsed / IDLE_DUR) % IDLE_FORMS.length;
   if (nextIdx !== idleIdx) {
@@ -4222,16 +4206,12 @@ function seed() {
     vy[i] = 0;
     al[i] = 0.5;
     ac[i] = 0;
-    ph[i] = hash01(i, 5) * TAU;
     buoy[i] = 0.84 + hash01(i, 7) * 0.32;
     slipBias[i] = (hash01(i, 11) - 0.5) * 8.0;
 
     // Shared cruise speed so the swarm arrives as one coordinated field; size still varies slightly.
     const tone = hash01(i, 3);
     sz[i] = 0.94 + tone * 0.24;
-    sp[i] = 1.34;
-    ag[i] = 1.40;
-    agCap[i] = 1.40;
   }
 }
 
@@ -4382,7 +4362,7 @@ function step(t, dt, allowUpload = true) {
 
         const kick = clamp(w * (0.62 + 0.38 * spdK + (ptr.down ? 0.34 : 0)), 0, 0.96);
         if (kick > dsr) dsr = kick;
-        bank[i] = (lat >= 0 ? 1 : -1) * (0.28 + 0.22 * sp[i]);
+        bank[i] = (lat >= 0 ? 1 : -1) * (0.28 + 0.22 * BOT_CRUISE);
         const shim = w * spdK * 0.42;
         if (shim > 0.10 && glint[i] < shim) glint[i] = shim;
       }
@@ -4409,7 +4389,7 @@ function step(t, dt, allowUpload = true) {
     }
 
     if (dsr > 0.002) {
-      dsr *= 1 - dt * (1.78 + 0.72 * agCap[i]);
+      dsr *= 1 - dt * (1.78 + 0.72 * BOT_AGILITY);
       if (dsr < 0.002) dsr = 0;
       disrupt[i] = dsr;
       if (dsr > 0.05) wasFar[i] = 1;
@@ -4444,7 +4424,7 @@ function step(t, dt, allowUpload = true) {
       const dy = rawDy + SVY[s] * tLead;
       const leadDist = tLead > 0 ? Math.sqrt(dx * dx + dy * dy) : dist;
 
-      const vmax = 1520 * sp[i];
+      const vmax = 1520 * BOT_CRUISE;
       const desSpd = leadDist * 14.5 < vmax ? leadDist * 14.5 : vmax;
       const invD = leadDist > 0.001 ? 1 / leadDist : 0;
       const nx = dx * invD, ny = dy * invD;
@@ -4504,12 +4484,12 @@ function step(t, dt, allowUpload = true) {
         ay -= vyi * 2.5 * dsr;
       }
 
-      const xE = dt * (18.0 + 10.5 * (1 - tr)) * agCap[i];
+      const xE = dt * (18.0 + 10.5 * (1 - tr)) * BOT_AGILITY;
       const gain = (1 - 1 / (1 + xE * (1 + xE * (0.5 + xE * (0.1666667 + 0.0416667 * xE))))) * invDt * tether;
       ax += (dvx - vxi) * gain;
       ay += (dvy - vyi) * gain;
 
-      const fCap = 25000 * ag[i];
+      const fCap = 25000 * BOT_AGILITY;
       const f2 = ax * ax + ay * ay;
       if (f2 > fCap * fCap) {
         const sc = fCap / Math.sqrt(f2);
@@ -4571,8 +4551,10 @@ function draw2D() {
   for (let b = 0; b < 20; b++) _b2d[b].length = 0;
   for (let i = 0; i < N; i++) {
     let a = al[i];
-    if (px[i] > G.f0) a *= 1 - 0.76 * clamp((px[i] - G.f0) * invFx, 0, 1);
-    if (py[i] > G.fy0) a *= 1 - 0.76 * clamp((py[i] - G.fy0) * invFy, 0, 1);
+    if (!introOpen) {
+      if (px[i] > G.f0) a *= 1 - 0.76 * clamp((px[i] - G.f0) * invFx, 0, 1);
+      if (py[i] > G.fy0) a *= 1 - 0.76 * clamp((py[i] - G.fy0) * invFy, 0, 1);
+    }
     const lv = clamp(Math.ceil(a * LV), 1, LV) - 1;
     const pass = (ac[i] > 0.5 || alert[i] > 0.5) ? 10 : 0;
     _b2d[pass + lv].push(i);
@@ -4675,8 +4657,13 @@ function still() {
 function setAct(i) {
   clearTimeout(leaveTimer);
   if (i === act) return;
+  const leavingPreview = act !== 0 && i === 0;
   act = i;
-  syncIdleClock(performance.now(), false);
+  if (leavingPreview) {
+    idleEpochMs = performance.now() - idleIdx * IDLE_DUR * 1000;
+  } else {
+    syncIdleClock(performance.now(), false);
+  }
   nav.classList.toggle('lit', i > 0);
   rows.forEach((a, k) => a.classList.toggle('on', k + 1 === i));
   assign(t, true);
@@ -4756,7 +4743,14 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
     const nh = Math.round(cr.height) || innerHeight;
     if (nw === W && nh === H) return;
     layout();
-    assign(t, false);
+    // Keep the current bot-to-slot mapping so a resize rescales the sculpture
+    // instead of scrambling every assignment.
+    if (introHold > 0) {
+      seed();
+      assign(t, false);
+    } else {
+      computeSlots(t, 0);
+    }
     if (reduce) still();
   };
   addEventListener('resize', onResize);
