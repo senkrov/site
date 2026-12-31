@@ -1,6 +1,6 @@
 // nev senkrov — bare-bones 3D WebGL nanobot showcase.
-// Autonomous physical nanobots form 10 living 3D geometric & floral sculptures at rest,
-// flying in curved flocking streams to assemble each project's live 3D world on hover.
+// Nanobots open scattered across the viewport, then fly in coordinated arcs
+// to assemble 10 living 3D geometric & floral sculptures and each project's live 3D world on hover.
 
 export const PROJECTS = [
   { id: 'sanctum', title: 'sanctum', host: 'sanctum.senkrov.com', url: 'https://sanctum.senkrov.com', scene: 'sanctum', active: true },
@@ -297,9 +297,12 @@ const G = {
   cx: 0, cy: 0, S: 1, mobile: false, f0: 1e9, f1: 1e9, fy0: 1e9, fy1: 1e9,
 };
 
+let introOpen = true; // keep the opening scatter fully visible, including mobile menu fade zones
+
 function syncFade() {
   if (!renderer) return;
-  renderer.setFade(G.f0, G.f1, G.fy0, G.fy1);
+  if (introOpen) renderer.setFade(1e9, 1e9, 1e9, 1e9);
+  else renderer.setFade(G.f0, G.f1, G.fy0, G.fy1);
 }
 
 function layout() {
@@ -4137,8 +4140,6 @@ function assign(t, wave = true) {
   const cy = G.cy;
   const refS = G.S * 1.6;
   const invR = 1 / Math.max(120, refS);
-  const invN = 1 / Math.max(1, N);
-  const mPh = morphCount * 1.3;
   farCount = 0;
 
   for (let k = 0; k < N; k++) {
@@ -4149,19 +4150,18 @@ function assign(t, wave = true) {
     const ux = px[b] - cx, uy = py[b] - cy;
     const tx = SX[s] - cx, ty = SY[s] - cy;
     const cross = ux * ty - uy * tx;
-    const curlDir = (cross > 400 || cross < -400) ? (cross > 0 ? 1 : -1) : sign;
-    const squad = Math.sin((k * invN) * TAU * 6 + mPh);
-    bank[b] = (curlDir * 0.68 + squad * 0.32) * (0.34 + 0.28 * sp[b]);
-
-    const salience = SA[s] * 0.6 + SC[s] * 0.55;
-    const isVanguard = sp[b] > 1.60 || salience > 0.96;
+    const ang = Math.atan2(cross, ux * tx + uy * ty);
     const rad = Math.sqrt(ux * ux + uy * uy) * invR;
-    delay[b] = !wave ? 0 : (isVanguard ? clamp(rad * 0.008, 0, 0.010) : clamp(0.006 + ((k & 7) * 0.0035) + rad * 0.022, 0, 0.048));
+    // One shared orbital handedness; arc grows when the bot must travel around the form.
+    bank[b] = sign * (0.16 + 0.46 * clamp(Math.abs(ang) / Math.PI, 0, 1)) * (0.72 + 0.28 * clamp(rad, 0, 1.25));
+
+    const sweep = (Math.atan2(uy, ux) + Math.PI) / TAU;
+    delay[b] = !wave ? 0 : clamp(sweep * 0.026 + (1 - clamp(rad, 0, 1.15) / 1.15) * 0.008, 0, 0.036);
     if (dist2 > 900) {
       wasFar[b] = 1;
       farCount++;
-      if (wave && dist2 > 3364 && isVanguard && sp[b] > 1.72 && alert[b] < 0.36) {
-        alert[b] = 0.36;
+      if (wave && dist2 > 3364 && rad > 0.82 && alert[b] < 0.28) {
+        alert[b] = 0.28;
       }
     } else {
       wasFar[b] = 0;
@@ -4184,38 +4184,54 @@ const ptr = {
   down: false, downAt: 0,
 };
 const pulses = [];
+let introHold = 0.18; // brief still scatter so the opening field is readable before the snap-in
+
+function hash01(i, salt) {
+  let x = (i + 1) * 374761393 + salt * 668265263;
+  x = Math.imul(x ^ (x >>> 13), 1274126177);
+  return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+}
 
 function seed() {
+  // Even, mirror-symmetric lattice covering the whole viewport, including edges and corners.
+  const margin = 11;
+  const innerW = Math.max(1, W - margin * 2);
+  const innerH = Math.max(1, H - margin * 2);
+  const cols = Math.max(2, Math.round(Math.sqrt(N * (innerW / innerH))));
+  const rows = Math.max(2, Math.ceil(N / cols));
+  const cells = cols * rows;
+  const cellW = innerW / cols;
+  const cellH = innerH / rows;
+  const midC = (cols - 1) * 0.5;
+  const midR = (rows - 1) * 0.5;
+  const last = Math.max(1, N - 1);
+
   for (let i = 0; i < N; i++) {
-    // Seed across canvas in a graceful initial ring/cloud so they physically swoop in on load
-    const a = Math.random() * TAU;
-    const r = Math.sqrt(Math.random()) * Math.max(W, H) * 0.58;
-    px[i] = clamp(G.cx + Math.cos(a) * r, 8, W - 8);
-    py[i] = clamp(G.cy + Math.sin(a) * r, 8, H - 8);
-    vx[i] = -Math.sin(a) * 180;
-    vy[i] = Math.cos(a) * 180;
+    const cell = Math.min(cells - 1, Math.round((i * (cells - 1)) / last));
+    const col = cell % cols;
+    const row = (cell / cols) | 0;
+    const mCol = Math.min(col, cols - 1 - col);
+    const mRow = Math.min(row, rows - 1 - row);
+    const jx = (hash01(mCol + mRow * 131, 17) - 0.5) * 0.62;
+    const jy = (hash01(mCol + mRow * 131, 91) - 0.5) * 0.62;
+    const sx = col < midC ? 1 : col > midC ? -1 : 0;
+    const sy = row < midR ? 1 : row > midR ? -1 : 0;
+    px[i] = margin + (col + 0.5 + jx * sx) * cellW;
+    py[i] = margin + (row + 0.5 + jy * sy) * cellH;
+    vx[i] = 0;
+    vy[i] = 0;
     al[i] = 0.5;
     ac[i] = 0;
-    ph[i] = Math.random() * TAU;
-    buoy[i] = 0.76 + Math.random() * 0.48;
-    slipBias[i] = (Math.random() - 0.5) * 24.0;
+    ph[i] = hash01(i, 5) * TAU;
+    buoy[i] = 0.84 + hash01(i, 7) * 0.32;
+    slipBias[i] = (hash01(i, 11) - 0.5) * 8.0;
 
-    // 3 specialized spherical nanobot castes: Pathfinder Scouts, Precision Architects, Core Anchors
-    const tier = Math.random();
-    if (tier < 0.26) {
-      sz[i] = 0.88 + Math.random() * 0.14; // nimble scout micro-spheres
-      sp[i] = 1.68 + Math.random() * 0.52;
-      ag[i] = 1.72 + Math.random() * 0.36;
-    } else if (tier < 0.80) {
-      sz[i] = 1.02 + Math.random() * 0.16; // precision structural weaver spheres
-      sp[i] = 1.22 + Math.random() * 0.42;
-      ag[i] = 1.32 + Math.random() * 0.30;
-    } else {
-      sz[i] = 1.18 + Math.random() * 0.17; // lustrous nodal anchor spheres
-      sp[i] = 0.98 + Math.random() * 0.26;
-      ag[i] = 1.10 + Math.random() * 0.24;
-    }
-    agCap[i] = ag[i] < 1.42 ? ag[i] : 1.42;
+    // Shared cruise speed so the swarm arrives as one coordinated field; size still varies slightly.
+    const tone = hash01(i, 3);
+    sz[i] = 0.94 + tone * 0.24;
+    sp[i] = 1.34;
+    ag[i] = 1.40;
+    agCap[i] = 1.40;
   }
 }
 
@@ -4253,7 +4269,9 @@ function step(t, dt, allowUpload = true) {
 
   // Pass 1: Deposit Eulerian swarm grid whenever morphing or recovering from fluid wake (farCount > 0)
   const cols = gCols, rowsG = gRows, invCell = 1 / CELL;
-  if (farCount > 0) {
+  const holding = introHold > 0;
+  if (holding) introHold = Math.max(0, introHold - dt);
+  if (farCount > 0 && !holding) {
     gCnt.fill(0);
     gVx.fill(0);
     gVy.fill(0);
@@ -4295,6 +4313,21 @@ function step(t, dt, allowUpload = true) {
     let ax = 0, ay = 0;
     let dist = 0;
     let dsr = disrupt[i];
+
+    if (holding) {
+      vx[i] = 0;
+      vy[i] = 0;
+      if (inst) {
+        const off = i * 6;
+        inst[off] = x;
+        inst[off + 1] = y;
+        inst[off + 2] = sz[i];
+        inst[off + 3] = 0;
+        inst[off + 4] = al[i];
+        inst[off + 5] = ac[i];
+      }
+      continue;
+    }
 
     // 1. Continuous Hydrodynamic Cursor Wake (capsule-swept streamline parting + Kármán curl eddies)
     if (hasPtr && x >= ptrMinX && x <= ptrMaxX && y >= ptrMinY && y <= ptrMaxY) {
@@ -4418,14 +4451,24 @@ function step(t, dt, allowUpload = true) {
       let dvx = SVX[s] + nx * desSpd;
       let dvy = SVY[s] + ny * desSpd;
 
-      // Cooperative flight & fluid stream recovery (arc banking + neighbor velocity consensus + separation)
+      // Coordinated flight: far bots spiral around the sculpture, nearby morphs keep a shared arc
       if (tr > 0.01) {
-        const arc = bank[i] * tr * (170 + 70 * dsr);
-        dvx += -ny * arc;
-        dvy += nx * arc;
+        const rx = x - G.cx, ry = y - G.cy;
+        const rl = Math.sqrt(rx * rx + ry * ry);
+        const inbound = rl > G.S * 1.18;
+        if (inbound && rl > 8) {
+          const orbit = bank[i] * tr * desSpd * (0.46 + 0.12 * dsr);
+          const invRl = 1 / rl;
+          dvx += -ry * invRl * orbit;
+          dvy += rx * invRl * orbit;
+        } else {
+          const arc = bank[i] * tr * (96 + 28 * dsr);
+          dvx += -ny * arc;
+          dvy += nx * arc;
+        }
 
         if (dist < 44 && dist > 6) {
-          const mergeW = (1 - Math.abs(dist - 25) * (1 / 19)) * 0.28 * tr;
+          const mergeW = (1 - Math.abs(dist - 25) * (1 / 19)) * 0.16 * tr;
           const sP = s > 0 ? s - 1 : s, sN = s + 1 < N ? s + 1 : s;
           const tdx = SX[sN] - SX[sP], tdy = SY[sN] - SY[sP];
           const tl = Math.sqrt(tdx * tdx + tdy * tdy);
@@ -4443,12 +4486,12 @@ function step(t, dt, allowUpload = true) {
           let ly = ((y + vyi * 0.034) * invCell) | 0;
           if (ly < 1) ly = 1; else if (ly > maxR2) ly = maxR2;
           const gcA = ly * cols + lx;
-          const alignK = (0.28 + 0.20 * dsr) * tr;
+          const alignK = (0.10 + 0.08 * dsr) * tr;
           dvx += (gVx[gcA] - dvx) * alignK;
           dvy += (gVy[gcA] - dvy) * alignK;
           const gxGrad = gCnt[gcA + 1] - gCnt[gcA - 1];
           const gyGrad = gCnt[gcA + cols] - gCnt[gcA - cols];
-          const sepK = (34 + 18 * dsr) * tr;
+          const sepK = (16 + 8 * dsr) * tr;
           ax -= gxGrad * sepK;
           ay -= gyGrad * sepK;
         }
@@ -4485,6 +4528,11 @@ function step(t, dt, allowUpload = true) {
     x += vxi * dt;
     y += vyi * dt;
 
+    if (dist < 3.2 && dsr < 0.05 && delay[i] <= 0) {
+      vxi = lerp(vxi, SVX[s], 0.42);
+      vyi = lerp(vyi, SVY[s], 0.42);
+    }
+
     px[i] = x; py[i] = y;
     vx[i] = vxi; vy[i] = vyi;
 
@@ -4503,7 +4551,11 @@ function step(t, dt, allowUpload = true) {
       inst[off + 5] = ac[i] > alrt ? ac[i] : alrt;
     }
   }
-  farCount = nextFar;
+  farCount = holding ? farCount : nextFar;
+  if (introOpen && !holding && farCount === 0) {
+    introOpen = false;
+    syncFade();
+  }
 }
 
 // Canvas 2D fallback renderer (only used if WebGL is unavailable) — single-pass bucketed spherical dots
@@ -4599,6 +4651,9 @@ function frame(now) {
 }
 
 function still() {
+  introOpen = false;
+  introHold = 0;
+  syncFade();
   computeSlots(t, 0);
   const inst = renderer ? renderer.instData : null;
   for (let i = 0; i < N; i++) {
@@ -4770,21 +4825,6 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
   }
   if (warmStage < 2) setTimeout(queueWarm, 400);
 
-  if (reduce || document.hidden) {
-    start();
-  } else {
-    requestAnimationFrame(() => {
-      if (reduce) return still();
-      t += 1 / 60;
-      step(t, 1 / 60, true);
-      render();
-      requestAnimationFrame(() => {
-        if (reduce) return still();
-        t += 1 / 60;
-        step(t, 1 / 60, true);
-        render();
-        start();
-      });
-    });
-  }
+  render();
+  start();
 }
