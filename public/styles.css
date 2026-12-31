@@ -52,23 +52,45 @@ body {
   z-index: 6;
 }
 
-html.boot:not(.ui-on) .name,
-html.boot:not(.ui-on) .index,
-html.boot:not(.ui-on) .index a {
+@keyframes ui-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+html.boot .name,
+html.boot .index a {
   opacity: 0;
-  visibility: hidden;
   pointer-events: none;
 }
 
-html.boot.ui-on .name,
-html.boot.ui-on .index {
-  visibility: visible;
-  opacity: 1;
-  transition: opacity 0.34s ease;
+/* Keep the 0.35s hover fade from stretching the intro reveal. */
+html.boot .index a {
+  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 html.boot.ui-on .name,
-html.boot.ui-on .index a { pointer-events: auto; }
+html.boot.ui-on .index a {
+  pointer-events: auto;
+  will-change: opacity;
+  animation: ui-fade-in 0.26s ease var(--ui-reveal-delay, 0ms) both;
+}
+
+html.boot.ui-on .index a:nth-child(1) { animation-delay: calc(var(--ui-reveal-delay, 0ms) + 40ms); }
+html.boot.ui-on .index a:nth-child(2) { animation-delay: calc(var(--ui-reveal-delay, 0ms) + 80ms); }
+html.boot.ui-on .index a:nth-child(3) { animation-delay: calc(var(--ui-reveal-delay, 0ms) + 120ms); }
+html.boot.ui-on .index a:nth-child(4) { animation-delay: calc(var(--ui-reveal-delay, 0ms) + 160ms); }
+html.boot.ui-on .index a:nth-child(5) { animation-delay: calc(var(--ui-reveal-delay, 0ms) + 200ms); }
+
+html.boot.ui-settled .name,
+html.boot.ui-settled .index a {
+  animation: none;
+  opacity: 1;
+  will-change: auto;
+}
+
+html.boot.ui-settled .index a {
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
 
 .name a {
   color: inherit;
@@ -168,10 +190,13 @@ html.boot.ui-on .index a { pointer-events: auto; }
   html.boot .index a,
   html.boot.ui-on .name,
   html.boot.ui-on .index,
-  html.boot.ui-on .index a {
+  html.boot.ui-on .index a,
+  html.boot.ui-settled .name,
+  html.boot.ui-settled .index a {
     opacity: 1;
     visibility: visible;
     transition: none;
+    animation: none;
   }
   html.boot .name,
   html.boot.ui-on .name,

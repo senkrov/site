@@ -41,6 +41,24 @@ const rows = [...document.querySelectorAll('.index a')];
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = reduceMQ.matches;
 
+function nextPaint() {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    requestAnimationFrame(() => requestAnimationFrame(finish));
+    // Hidden tabs may never fire rAF. A short timeout would start WebGL
+    // before the homepage has painted, so only skip the wait when hidden.
+    setTimeout(finish, document.hidden ? 0 : 1000);
+  });
+}
+
+// Let the hidden homepage paint before this module compiles shaders.
+if (!reduce) await nextPaint();
+
 const TAU = Math.PI * 2;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const lerp = (a, b, k) => a + (b - a) * k;
@@ -250,6 +268,17 @@ const BOT_FALLBACK_MAX = 6500;
 const BOT_CRUISE = 1.34;
 const BOT_AGILITY = 1.40;
 const rawN = clamp(Math.round((innerWidth * innerHeight) / BOT_AREA_PER), BOT_MIN, BOT_MAX);
+// Start WebGL only after the navigation-anchored fade has begun. Shader
+// compile and the opening frames can occupy the main thread; the CSS fade
+// is already scheduled from navigation and must be allowed to paint first.
+if (!reduce) {
+  const root = document.documentElement;
+  const waitUntil = performance.now() + 800;
+  while (!root.classList.contains('ui-on') && performance.now() < waitUntil) {
+    await new Promise((resolve) => setTimeout(resolve, 16));
+  }
+  await nextPaint();
+}
 const renderer = initGL(cv, rawN);
 const ctx2d = !renderer && cv && cv.getContext ? cv.getContext('2d') : null;
 const N = renderer ? rawN : Math.min(rawN, BOT_FALLBACK_MAX);
@@ -4176,13 +4205,11 @@ const ptr = {
 };
 const pulses = [];
 // One wall-clock intro: the copper ring reaches the far corners at 360ms and
-// launches each bot as it passes. The homepage starts fading in at 980ms and
-// is fully visible at 1320ms, while the last bots finish docking.
+// launches each bot as it passes. boot.js fades the homepage in from 300ms
+// after navigation, overlapping this sweep, and the UI is fully visible by 1s.
 const INTRO_RING = 0.36;
-const INTRO_REVEAL = 0.98;
 const INTRO_SETTLE = 1.32;
 const INTRO_CATCHUP = 1.55;
-let introRevealTimer = 0;
 let introSettleTimer = 0;
 let wakeStartMs = 0;
 let uiRevealed = false;
@@ -4201,14 +4228,11 @@ function markIntro(name) {
 function revealUi() {
   if (uiRevealed) return;
   uiRevealed = true;
-  markIntro('nanobot-ui-reveal');
-  document.documentElement.classList.add('ui-on');
-}
-
-function finishIntroReveal() {
-  introRevealTimer = 0;
-  if (uiRevealed) return;
-  revealUi();
+  const root = document.documentElement;
+  if (!root.classList.contains('ui-on')) {
+    markIntro('nanobot-ui-reveal');
+    root.classList.add('ui-on');
+  }
 }
 
 function finishIntroSettle() {
@@ -4345,8 +4369,6 @@ function step(t, dt, allowUpload = true) {
   // Pass 1: Deposit Eulerian swarm grid whenever morphing or recovering from fluid wake (farCount > 0)
   const cols = gCols, rowsG = gRows, invCell = 1 / CELL;
   const elapsed = introElapsed();
-  // Time-based reveal: do not wait for the last bot to dock.
-  if (wakeStartMs && elapsed >= INTRO_REVEAL) finishIntroReveal();
   if (introOpen && wakeStartMs && elapsed >= INTRO_SETTLE) finishIntroSettle();
   if (wakeStartMs && !ringMarked && elapsed >= INTRO_RING) {
     ringMarked = true;
@@ -4771,10 +4793,6 @@ function still() {
   introOpen = false;
   wakeStartMs = 0;
   introSim = 0;
-  if (introRevealTimer) {
-    clearTimeout(introRevealTimer);
-    introRevealTimer = 0;
-  }
   if (introSettleTimer) {
     clearTimeout(introSettleTimer);
     introSettleTimer = 0;
@@ -4815,12 +4833,14 @@ function setAct(i) {
   if (reduce) still();
 }
 
+let introArmed = false;
+
 function start() {
+  if (!reduce && !introArmed) return;
   if (reduce) return still();
   if (!wakeStartMs) {
     wakeStartMs = performance.now();
     markIntro('nanobot-intro-start');
-    introRevealTimer = setTimeout(finishIntroReveal, INTRO_REVEAL * 1000);
     introSettleTimer = setTimeout(finishIntroSettle, INTRO_SETTLE * 1000);
   }
   cv.classList.add('ready');
@@ -4970,8 +4990,18 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
   }
   if (warmStage < 2) setTimeout(queueWarm, 400);
 
-  render();
-  start();
+  if (reduce) {
+    introArmed = true;
+    render();
+    start();
+  } else {
+    // Setup has finished after the fade started. Paint once more, then wake
+    // the bots so the copper sweep overlaps the rest of the homepage fade.
+    await nextPaint();
+    introArmed = true;
+    render();
+    start();
+  }
 } else {
   revealUi();
 }
