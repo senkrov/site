@@ -9,5 +9,5 @@
   if (!reduce) root.classList.add('boot');
   setTimeout(function () {
     root.classList.add('ui-on');
-  }, 20000);
+  }, 3000);
 })();
