@@ -1,6 +1,6 @@
 // nev senkrov — bare-bones 3D WebGL nanobot showcase.
-// Nanobots open scattered across the viewport, then fly in coordinated arcs
-// to assemble 10 living 3D geometric & floral sculptures and each project's live 3D world on hover.
+// Nanobots open scattered across the viewport. A copper ring wakes and launches
+// them in one motion, assembling the first sculpture while the homepage fades in.
 
 export const PROJECTS = [
   { id: 'sanctum', title: 'sanctum', host: 'sanctum.senkrov.com', url: 'https://sanctum.senkrov.com', scene: 'sanctum', active: true },
@@ -40,6 +40,24 @@ const rows = [...document.querySelectorAll('.index a')];
 
 const reduceMQ = matchMedia('(prefers-reduced-motion: reduce)');
 let reduce = reduceMQ.matches;
+
+function nextPaint() {
+  return new Promise((resolve) => {
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      resolve();
+    };
+    requestAnimationFrame(() => requestAnimationFrame(finish));
+    // Hidden tabs may never fire rAF. A short timeout would start WebGL
+    // before the homepage has painted, so only skip the wait when hidden.
+    setTimeout(finish, document.hidden ? 0 : 1000);
+  });
+}
+
+// Let the hidden homepage paint before this module compiles shaders.
+if (!reduce) await nextPaint();
 
 const TAU = Math.PI * 2;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -250,6 +268,17 @@ const BOT_FALLBACK_MAX = 6500;
 const BOT_CRUISE = 1.34;
 const BOT_AGILITY = 1.40;
 const rawN = clamp(Math.round((innerWidth * innerHeight) / BOT_AREA_PER), BOT_MIN, BOT_MAX);
+// Start WebGL only after the navigation-anchored fade has begun. Shader
+// compile and the opening frames can occupy the main thread; the CSS fade
+// is already scheduled from navigation and must be allowed to paint first.
+if (!reduce) {
+  const root = document.documentElement;
+  const waitUntil = performance.now() + 800;
+  while (!root.classList.contains('ui-on') && performance.now() < waitUntil) {
+    await new Promise((resolve) => setTimeout(resolve, 16));
+  }
+  await nextPaint();
+}
 const renderer = initGL(cv, rawN);
 const ctx2d = !renderer && cv && cv.getContext ? cv.getContext('2d') : null;
 const N = renderer ? rawN : Math.min(rawN, BOT_FALLBACK_MAX);
@@ -258,6 +287,8 @@ const N = renderer ? rawN : Math.min(rawN, BOT_FALLBACK_MAX);
 // 2. Bot state & spatial arrays
 // ---------------------------------------------------------------------------
 const px = new Float32Array(N), py = new Float32Array(N);
+const hx = new Float32Array(N), hy = new Float32Array(N); // wake-up lattice home
+const launched = new Uint8Array(N); // 1 once the copper ring has released this bot
 const vx = new Float32Array(N), vy = new Float32Array(N);
 const sz = new Float32Array(N); // physical 3D sphere radius (CSS px)
 const al = new Float32Array(N), ac = new Float32Array(N);
@@ -4063,6 +4094,11 @@ let morphCount = 0;
 // immediately jump to whichever sculpture the wall clock reached meanwhile.
 function syncIdleClock(nowMs = performance.now(), allowMorph = true) {
   if (act !== 0) return false;
+  // Hold the idle clock until the opening scatter has finished assembling.
+  if (introOpen || (wakeStartMs && introElapsed() < INTRO_CATCHUP)) {
+    idleEpochMs = nowMs;
+    return false;
+  }
   const elapsed = Math.max(0, (nowMs - idleEpochMs) * 0.001);
   const nextIdx = Math.floor(elapsed / IDLE_DUR) % IDLE_FORMS.length;
   if (nextIdx !== idleIdx) {
@@ -4168,7 +4204,85 @@ const ptr = {
   down: false, downAt: 0,
 };
 const pulses = [];
-let introHold = 0.18; // brief still scatter so the opening field is readable before the snap-in
+// One wall-clock intro: the copper ring reaches the far corners at 360ms and
+// launches each bot as it passes. boot.js fades the homepage in from 300ms
+// after navigation, overlapping this sweep, and the UI is fully visible by 1s.
+const INTRO_RING = 0.36;
+const INTRO_SETTLE = 1.32;
+const INTRO_CATCHUP = 1.55;
+let introSettleTimer = 0;
+let wakeStartMs = 0;
+let uiRevealed = false;
+let ringMarked = false;
+let introSim = 0;
+let simMarked = false;
+
+function introElapsed() {
+  return wakeStartMs ? (performance.now() - wakeStartMs) * 0.001 : 0;
+}
+
+function markIntro(name) {
+  try { performance.mark(name); } catch (e) {}
+}
+
+function revealUi() {
+  if (uiRevealed) return;
+  uiRevealed = true;
+  const root = document.documentElement;
+  if (!root.classList.contains('ui-on')) {
+    markIntro('nanobot-ui-reveal');
+    root.classList.add('ui-on');
+  }
+}
+
+function finishIntroSettle() {
+  introSettleTimer = 0;
+  if (!introOpen) return;
+  introOpen = false;
+  syncFade();
+}
+
+function introRing(elapsed) {
+  const cx = W * 0.5, cy = H * 0.5;
+  const rMax = Math.hypot(W, H) * 0.5 || 1;
+  const pulseR = clamp(elapsed / INTRO_RING, 0, 1) * rMax;
+  const band = Math.max(34, rMax * 0.075);
+  return { cx, cy, rMax, pulseR, band };
+}
+
+function lightWaitingBot(i, ring, elapsed) {
+  const dx = hx[i] - ring.cx, dy = hy[i] - ring.cy;
+  const r = Math.sqrt(dx * dx + dy * dy) || 1;
+  const dPulse = Math.abs(r - ring.pulseR);
+  const pulse = dPulse < ring.band ? 0.5 + 0.5 * Math.cos((dPulse / ring.band) * Math.PI) : 0;
+  const core = Math.max(0, 1 - elapsed / 0.16) * Math.max(0, 1 - r / (ring.band * 1.8));
+  const spark = Math.max(pulse, core);
+  const lit = r <= ring.pulseR;
+  px[i] = hx[i];
+  py[i] = hy[i];
+  vx[i] = 0;
+  vy[i] = 0;
+  al[i] = (lit ? 0.62 : 0.16) + spark * 0.5;
+  ac[i] = spark;
+  glint[i] = spark;
+  alert[i] = spark * 0.7;
+  return { dx, dy, r };
+}
+
+function launchBot(i, dx, dy, r) {
+  launched[i] = 1;
+  // The ring gives a short outward flick, then the bot flies into the sculpture.
+  const flick = Math.min(140, 48 + r * 0.1);
+  vx[i] = (dx / r) * flick;
+  vy[i] = (dy / r) * flick;
+  px[i] = hx[i];
+  py[i] = hy[i];
+  al[i] = 0.8;
+  ac[i] = 0.85;
+  glint[i] = 0.9;
+  alert[i] = 0.62;
+  wasFar[i] = 1;
+}
 
 function hash01(i, salt) {
   let x = (i + 1) * 374761393 + salt * 668265263;
@@ -4202,10 +4316,15 @@ function seed() {
     const sy = row < midR ? 1 : row > midR ? -1 : 0;
     px[i] = margin + (col + 0.5 + jx * sx) * cellW;
     py[i] = margin + (row + 0.5 + jy * sy) * cellH;
+    hx[i] = px[i];
+    hy[i] = py[i];
+    launched[i] = 0;
     vx[i] = 0;
     vy[i] = 0;
-    al[i] = 0.5;
+    al[i] = 0.16;
     ac[i] = 0;
+    glint[i] = 0;
+    alert[i] = 0;
     buoy[i] = 0.84 + hash01(i, 7) * 0.32;
     slipBias[i] = (hash01(i, 11) - 0.5) * 8.0;
 
@@ -4249,9 +4368,15 @@ function step(t, dt, allowUpload = true) {
 
   // Pass 1: Deposit Eulerian swarm grid whenever morphing or recovering from fluid wake (farCount > 0)
   const cols = gCols, rowsG = gRows, invCell = 1 / CELL;
-  const holding = introHold > 0;
-  if (holding) introHold = Math.max(0, introHold - dt);
-  if (farCount > 0 && !holding) {
+  const elapsed = introElapsed();
+  if (introOpen && wakeStartMs && elapsed >= INTRO_SETTLE) finishIntroSettle();
+  if (wakeStartMs && !ringMarked && elapsed >= INTRO_RING) {
+    ringMarked = true;
+    markIntro('nanobot-ring-complete');
+  }
+  const waking = Boolean(wakeStartMs) && elapsed < INTRO_CATCHUP;
+  const ring = waking ? introRing(elapsed) : null;
+  if (farCount > 0 || introOpen || waking) {
     gCnt.fill(0);
     gVx.fill(0);
     gVy.fill(0);
@@ -4294,19 +4419,28 @@ function step(t, dt, allowUpload = true) {
     let dist = 0;
     let dsr = disrupt[i];
 
-    if (holding) {
-      vx[i] = 0;
-      vy[i] = 0;
-      if (inst) {
-        const off = i * 6;
-        inst[off] = x;
-        inst[off + 1] = y;
-        inst[off + 2] = sz[i];
-        inst[off + 3] = 0;
-        inst[off + 4] = al[i];
-        inst[off + 5] = ac[i];
+    if (!launched[i] && ring) {
+      const home = lightWaitingBot(i, ring, elapsed);
+      const launchAt = (home.r / ring.rMax) * INTRO_RING;
+      if (elapsed < launchAt) {
+        nextFar++;
+        if (inst) {
+          const gl = glint[i];
+          const off = i * 6;
+          inst[off] = px[i];
+          inst[off + 1] = py[i];
+          inst[off + 2] = sz[i] + gl * 0.16;
+          inst[off + 3] = gl * 0.55 > 1 ? 1 : gl * 0.55;
+          inst[off + 4] = al[i] + gl * 0.5;
+          inst[off + 5] = ac[i] > alert[i] ? ac[i] : alert[i];
+        }
+        continue;
       }
-      continue;
+      launchBot(i, home.dx, home.dy, home.r);
+      x = px[i];
+      y = py[i];
+      vxi = vx[i];
+      vyi = vy[i];
     }
 
     // 1. Continuous Hydrodynamic Cursor Wake (capsule-swept streamline parting + Kármán curl eddies)
@@ -4424,7 +4558,7 @@ function step(t, dt, allowUpload = true) {
       const dy = rawDy + SVY[s] * tLead;
       const leadDist = tLead > 0 ? Math.sqrt(dx * dx + dy * dy) : dist;
 
-      const vmax = 1520 * BOT_CRUISE;
+      const vmax = 1520 * BOT_CRUISE * (wakeStartMs && introElapsed() < INTRO_CATCHUP ? 2.15 : 1);
       const desSpd = leadDist * 14.5 < vmax ? leadDist * 14.5 : vmax;
       const invD = leadDist > 0.001 ? 1 / leadDist : 0;
       const nx = dx * invD, ny = dy * invD;
@@ -4437,7 +4571,7 @@ function step(t, dt, allowUpload = true) {
         const rl = Math.sqrt(rx * rx + ry * ry);
         const inbound = rl > G.S * 1.18;
         if (inbound && rl > 8) {
-          const orbit = bank[i] * tr * desSpd * (0.46 + 0.12 * dsr);
+          const orbit = bank[i] * tr * desSpd * (wakeStartMs && introElapsed() < INTRO_CATCHUP ? 0.14 : (0.46 + 0.12 * dsr));
           const invRl = 1 / rl;
           dvx += -ry * invRl * orbit;
           dvy += rx * invRl * orbit;
@@ -4531,11 +4665,7 @@ function step(t, dt, allowUpload = true) {
       inst[off + 5] = ac[i] > alrt ? ac[i] : alrt;
     }
   }
-  farCount = holding ? farCount : nextFar;
-  if (introOpen && !holding && farCount === 0) {
-    introOpen = false;
-    syncFade();
-  }
+  farCount = nextFar;
 }
 
 // Canvas 2D fallback renderer (only used if WebGL is unavailable) — single-pass bucketed spherical dots
@@ -4588,45 +4718,72 @@ function render() {
 // ---------------------------------------------------------------------------
 let raf = 0, last = 0, t = 0, leaveTimer = 0;
 
+function advanceFrame(dt, now, lastStep) {
+  if (wakeStartMs && introSim < INTRO_SETTLE) {
+    introSim += dt;
+    if (introSim >= INTRO_SETTLE && !simMarked) {
+      simMarked = true;
+      markIntro('nanobot-sim-settled');
+    }
+  }
+  t += dt;
+  const kp = 1 - Math.exp(-dt * 18);
+  ptr.px = ptr.x;
+  ptr.py = ptr.y;
+  ptr.x += (ptr.tx - ptr.x) * kp;
+  ptr.y += (ptr.ty - ptr.y) * kp;
+  ptr.vx = clamp((ptr.x - ptr.px) / dt, -1800, 1800);
+  ptr.vy = clamp((ptr.y - ptr.py) / dt, -1800, 1800);
+  const pSpd = Math.sqrt(ptr.vx * ptr.vx + ptr.vy * ptr.vy);
+  if (pSpd > 12) {
+    const invS = 1 / pSpd;
+    const vxN = ptr.vx * invS, vyN = ptr.vy * invS;
+    const crossTurn = ptr.hx * vyN - ptr.hy * vxN;
+    ptr.swirl = clamp(ptr.swirl + crossTurn * 2.2, -1.2, 1.2) * Math.exp(-dt * 1.5);
+    const kh = 1 - Math.exp(-dt * 16);
+    const nhx = ptr.hx + (vxN - ptr.hx) * kh;
+    const nhy = ptr.hy + (vyN - ptr.hy) * kh;
+    const nl = Math.sqrt(nhx * nhx + nhy * nhy) || 1;
+    ptr.hx = nhx / nl;
+    ptr.hy = nhy / nl;
+  } else {
+    ptr.swirl *= Math.exp(-dt * 2.0);
+  }
+  ptr.a += (ptr.ta - ptr.a) * (1 - Math.exp(-dt * 6));
+  const wakeTarget = ptr.ta > 0.01 ? (ptr.down ? 1.0 : clamp(pSpd / 75, 0, 1)) : 0;
+  const kw = wakeTarget > ptr.wake ? (1 - Math.exp(-dt * 22)) : (1 - Math.exp(-dt * 2.3));
+  ptr.wake += (wakeTarget - ptr.wake) * kw;
+
+  syncIdleClock(now, true);
+  step(t, dt, lastStep);
+}
+
 function frame(now) {
   raf = 0;
-  // Cap rawDt and subSteps to prevent slow-device / software-WebGL physics spiral of death
-  const rawDt = last ? Math.min(0.050, Math.max(1 / 240, (now - last) / 1000)) : 1 / 60;
+  // Cap rawDt and subSteps to prevent slow-device / software-WebGL physics spiral of death.
+  // During the intro, catch simulation time up to the wall clock so a slow frame
+  // cannot leave the sculpture unfinished when the timed UI reveal fires.
+  // Absorb a short hitch during the opening flight without blocking the
+  // timed UI reveal. Longer software-WebGL stalls are reported separately.
+  const introCatchUp = wakeStartMs && introSim < INTRO_SETTLE;
+  const rawDt = last ? Math.max(1 / 240, (now - last) / 1000) : 1 / 60;
   last = now;
-  const subSteps = rawDt > 1 / 28 ? 2 : 1;
-  const dt = rawDt / subSteps;
-
-  for (let sub = 0; sub < subSteps; sub++) {
-    t += dt;
-    const kp = 1 - Math.exp(-dt * 18);
-    ptr.px = ptr.x;
-    ptr.py = ptr.y;
-    ptr.x += (ptr.tx - ptr.x) * kp;
-    ptr.y += (ptr.ty - ptr.y) * kp;
-    ptr.vx = clamp((ptr.x - ptr.px) / dt, -1800, 1800);
-    ptr.vy = clamp((ptr.y - ptr.py) / dt, -1800, 1800);
-    const pSpd = Math.sqrt(ptr.vx * ptr.vx + ptr.vy * ptr.vy);
-    if (pSpd > 12) {
-      const invS = 1 / pSpd;
-      const vxN = ptr.vx * invS, vyN = ptr.vy * invS;
-      const crossTurn = ptr.hx * vyN - ptr.hy * vxN;
-      ptr.swirl = clamp(ptr.swirl + crossTurn * 2.2, -1.2, 1.2) * Math.exp(-dt * 1.5);
-      const kh = 1 - Math.exp(-dt * 16);
-      const nhx = ptr.hx + (vxN - ptr.hx) * kh;
-      const nhy = ptr.hy + (vyN - ptr.hy) * kh;
-      const nl = Math.sqrt(nhx * nhx + nhy * nhy) || 1;
-      ptr.hx = nhx / nl;
-      ptr.hy = nhy / nl;
-    } else {
-      ptr.swirl *= Math.exp(-dt * 2.0);
+  if (introCatchUp) {
+    let remain = Math.min(rawDt, 0.12);
+    let guard = 0;
+    while (remain > 1e-4 && guard < 8) {
+      const dt = Math.min(1 / 60, remain);
+      remain -= dt;
+      guard++;
+      advanceFrame(dt, now, remain <= 1e-4 || guard === 8);
     }
-    ptr.a += (ptr.ta - ptr.a) * (1 - Math.exp(-dt * 6));
-    const wakeTarget = ptr.ta > 0.01 ? (ptr.down ? 1.0 : clamp(pSpd / 75, 0, 1)) : 0;
-    const kw = wakeTarget > ptr.wake ? (1 - Math.exp(-dt * 22)) : (1 - Math.exp(-dt * 2.3));
-    ptr.wake += (wakeTarget - ptr.wake) * kw;
-
-    syncIdleClock(now - (subSteps - 1 - sub) * dt * 1000, true);
-    step(t, dt, sub === subSteps - 1);
+  } else {
+    const capped = Math.min(0.050, rawDt);
+    const subSteps = capped > 1 / 28 ? 2 : 1;
+    const dt = capped / subSteps;
+    for (let sub = 0; sub < subSteps; sub++) {
+      advanceFrame(dt, now - (subSteps - 1 - sub) * dt * 1000, sub === subSteps - 1);
+    }
   }
   render();
   if (!document.hidden) raf = requestAnimationFrame(frame);
@@ -4634,7 +4791,13 @@ function frame(now) {
 
 function still() {
   introOpen = false;
-  introHold = 0;
+  wakeStartMs = 0;
+  introSim = 0;
+  if (introSettleTimer) {
+    clearTimeout(introSettleTimer);
+    introSettleTimer = 0;
+  }
+  revealUi();
   syncFade();
   computeSlots(t, 0);
   const inst = renderer ? renderer.instData : null;
@@ -4670,8 +4833,16 @@ function setAct(i) {
   if (reduce) still();
 }
 
+let introArmed = false;
+
 function start() {
+  if (!reduce && !introArmed) return;
   if (reduce) return still();
+  if (!wakeStartMs) {
+    wakeStartMs = performance.now();
+    markIntro('nanobot-intro-start');
+    introSettleTimer = setTimeout(finishIntroSettle, INTRO_SETTLE * 1000);
+  }
   cv.classList.add('ready');
   if (!raf && !document.hidden) {
     last = 0;
@@ -4745,7 +4916,7 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
     layout();
     // Keep the current bot-to-slot mapping so a resize rescales the sculpture
     // instead of scrambling every assignment.
-    if (introHold > 0) {
+    if (introOpen) {
       seed();
       assign(t, false);
     } else {
@@ -4819,6 +4990,18 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
   }
   if (warmStage < 2) setTimeout(queueWarm, 400);
 
-  render();
-  start();
+  if (reduce) {
+    introArmed = true;
+    render();
+    start();
+  } else {
+    // Setup has finished after the fade started. Paint once more, then wake
+    // the bots so the copper sweep overlaps the rest of the homepage fade.
+    await nextPaint();
+    introArmed = true;
+    render();
+    start();
+  }
+} else {
+  revealUi();
 }
