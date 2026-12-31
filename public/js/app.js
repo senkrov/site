@@ -1,6 +1,7 @@
 // nev senkrov — bare-bones 3D WebGL nanobot showcase.
-// Nanobots open scattered across the viewport, then fly in coordinated arcs
-// to assemble 10 living 3D geometric & floral sculptures and each project's live 3D world on hover.
+// Nanobots open scattered across the viewport, wake in a short symmetric pulse,
+// then fly in coordinated arcs to assemble 10 living 3D geometric & floral
+// sculptures and each project's live 3D world on hover.
 
 export const PROJECTS = [
   { id: 'sanctum', title: 'sanctum', host: 'sanctum.senkrov.com', url: 'https://sanctum.senkrov.com', scene: 'sanctum', active: true },
@@ -258,6 +259,7 @@ const N = renderer ? rawN : Math.min(rawN, BOT_FALLBACK_MAX);
 // 2. Bot state & spatial arrays
 // ---------------------------------------------------------------------------
 const px = new Float32Array(N), py = new Float32Array(N);
+const hx = new Float32Array(N), hy = new Float32Array(N); // wake-up lattice home
 const vx = new Float32Array(N), vy = new Float32Array(N);
 const sz = new Float32Array(N); // physical 3D sphere radius (CSS px)
 const al = new Float32Array(N), ac = new Float32Array(N);
@@ -4063,6 +4065,11 @@ let morphCount = 0;
 // immediately jump to whichever sculpture the wall clock reached meanwhile.
 function syncIdleClock(nowMs = performance.now(), allowMorph = true) {
   if (act !== 0) return false;
+  // Hold the idle clock until the opening scatter has finished assembling.
+  if (introOpen) {
+    idleEpochMs = nowMs;
+    return false;
+  }
   const elapsed = Math.max(0, (nowMs - idleEpochMs) * 0.001);
   const nextIdx = Math.floor(elapsed / IDLE_DUR) % IDLE_FORMS.length;
   if (nextIdx !== idleIdx) {
@@ -4168,7 +4175,61 @@ const ptr = {
   down: false, downAt: 0,
 };
 const pulses = [];
-let introHold = 0.18; // brief still scatter so the opening field is readable before the snap-in
+const WAKE_DUR = 1.25; // dim lattice, outward copper pulse, then a short breath before converge
+let introHold = WAKE_DUR;
+let wakeStartMs = 0;
+let uiRevealed = false;
+
+function wakeElapsed() {
+  return wakeStartMs ? (performance.now() - wakeStartMs) * 0.001 : 0;
+}
+
+function revealUi() {
+  if (uiRevealed) return;
+  uiRevealed = true;
+  document.documentElement.classList.add('ui-on');
+}
+
+function applyWake(elapsed) {
+  const cx = W * 0.5, cy = H * 0.5;
+  const rMax = Math.hypot(W, H) * 0.5;
+  const pulseR = Math.max(0, elapsed - 0.06) * (rMax / 0.72);
+  const band = Math.max(42, rMax * 0.085);
+  const breathU = clamp((elapsed - 0.48) / 0.66, 0, 1);
+  const breath = Math.sin(breathU * Math.PI) * Math.min(15, Math.max(8, Math.min(W, H) * 0.014));
+  const core = Math.max(0, 1 - elapsed / 0.24);
+  for (let i = 0; i < N; i++) {
+    const dx = hx[i] - cx, dy = hy[i] - cy;
+    const r = Math.sqrt(dx * dx + dy * dy) || 1;
+    const dPulse = Math.abs(r - pulseR);
+    const pulse = dPulse < band ? 0.5 + 0.5 * Math.cos((dPulse / band) * Math.PI) : 0;
+    const lit = r <= pulseR + band * 0.32;
+    const settle = clamp((elapsed - 0.96) / 0.26, 0, 1);
+    const spark = Math.max(pulse, core * Math.max(0, 1 - r / (band * 1.7)));
+    al[i] = (lit ? 0.72 : 0.2) + spark * 0.52;
+    ac[i] = spark;
+    glint[i] = spark;
+    alert[i] = spark * 0.72;
+    const amp = breath * (1 - settle);
+    px[i] = hx[i] + (dx / r) * amp;
+    py[i] = hy[i] + (dy / r) * amp;
+    vx[i] = 0;
+    vy[i] = 0;
+  }
+}
+
+function restLattice() {
+  for (let i = 0; i < N; i++) {
+    px[i] = hx[i];
+    py[i] = hy[i];
+    vx[i] = 0;
+    vy[i] = 0;
+    al[i] = 0.74;
+    ac[i] = 0;
+    glint[i] = 0;
+    alert[i] = 0;
+  }
+}
 
 function hash01(i, salt) {
   let x = (i + 1) * 374761393 + salt * 668265263;
@@ -4202,10 +4263,14 @@ function seed() {
     const sy = row < midR ? 1 : row > midR ? -1 : 0;
     px[i] = margin + (col + 0.5 + jx * sx) * cellW;
     py[i] = margin + (row + 0.5 + jy * sy) * cellH;
+    hx[i] = px[i];
+    hy[i] = py[i];
     vx[i] = 0;
     vy[i] = 0;
-    al[i] = 0.5;
+    al[i] = 0.16;
     ac[i] = 0;
+    glint[i] = 0;
+    alert[i] = 0;
     buoy[i] = 0.84 + hash01(i, 7) * 0.32;
     slipBias[i] = (hash01(i, 11) - 0.5) * 8.0;
 
@@ -4249,8 +4314,12 @@ function step(t, dt, allowUpload = true) {
 
   // Pass 1: Deposit Eulerian swarm grid whenever morphing or recovering from fluid wake (farCount > 0)
   const cols = gCols, rowsG = gRows, invCell = 1 / CELL;
+  const wasHolding = introHold > 0;
+  // Wall clock keeps the wake-up near 1.25s even when frames hitch.
+  if (wasHolding && wakeElapsed() >= WAKE_DUR) introHold = 0;
+  if (wasHolding && introHold === 0) restLattice();
   const holding = introHold > 0;
-  if (holding) introHold = Math.max(0, introHold - dt);
+  if (holding) applyWake(Math.min(WAKE_DUR, wakeElapsed()));
   if (farCount > 0 && !holding) {
     gCnt.fill(0);
     gVx.fill(0);
@@ -4295,16 +4364,15 @@ function step(t, dt, allowUpload = true) {
     let dsr = disrupt[i];
 
     if (holding) {
-      vx[i] = 0;
-      vy[i] = 0;
       if (inst) {
+        const gl = glint[i];
         const off = i * 6;
-        inst[off] = x;
-        inst[off + 1] = y;
-        inst[off + 2] = sz[i];
-        inst[off + 3] = 0;
-        inst[off + 4] = al[i];
-        inst[off + 5] = ac[i];
+        inst[off] = px[i];
+        inst[off + 1] = py[i];
+        inst[off + 2] = sz[i] + gl * 0.16;
+        inst[off + 3] = gl * 0.55 > 1 ? 1 : gl * 0.55;
+        inst[off + 4] = al[i] + gl * 0.5;
+        inst[off + 5] = ac[i] > alert[i] ? ac[i] : alert[i];
       }
       continue;
     }
@@ -4535,6 +4603,7 @@ function step(t, dt, allowUpload = true) {
   if (introOpen && !holding && farCount === 0) {
     introOpen = false;
     syncFade();
+    revealUi();
   }
 }
 
@@ -4635,6 +4704,8 @@ function frame(now) {
 function still() {
   introOpen = false;
   introHold = 0;
+  wakeStartMs = 0;
+  revealUi();
   syncFade();
   computeSlots(t, 0);
   const inst = renderer ? renderer.instData : null;
@@ -4672,6 +4743,7 @@ function setAct(i) {
 
 function start() {
   if (reduce) return still();
+  if (!wakeStartMs) wakeStartMs = performance.now();
   cv.classList.add('ready');
   if (!raf && !document.hidden) {
     last = 0;
@@ -4821,4 +4893,6 @@ if ((renderer || ctx2d) && nav && rows.length >= 1) {
 
   render();
   start();
+} else {
+  revealUi();
 }

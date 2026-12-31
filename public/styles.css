@@ -52,6 +52,24 @@ body {
   z-index: 6;
 }
 
+html.boot:not(.ui-on) .name,
+html.boot:not(.ui-on) .index,
+html.boot:not(.ui-on) .index a {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+html.boot.ui-on .name,
+html.boot.ui-on .index {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+}
+
+html.boot.ui-on .name,
+html.boot.ui-on .index a { pointer-events: auto; }
+
 .name a {
   color: inherit;
   text-decoration: none;
@@ -145,4 +163,18 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .index, .index a, .t, .m { transition: none; }
+  html.boot .name,
+  html.boot .index,
+  html.boot .index a,
+  html.boot.ui-on .name,
+  html.boot.ui-on .index,
+  html.boot.ui-on .index a {
+    opacity: 1;
+    visibility: visible;
+    transition: none;
+  }
+  html.boot .name,
+  html.boot.ui-on .name,
+  html.boot .index a,
+  html.boot.ui-on .index a { pointer-events: auto; }
 }
